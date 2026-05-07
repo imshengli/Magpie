@@ -9,9 +9,36 @@
 ## 一次性安装
 
 ```bash
-cd /Users/shengli/work/ai/web-to-md-extension   # 项目根目录（建议改名为 magpie）
+cd /Users/shengli/work/ai/magpie
 npm install
 ```
+
+> 你的 `~/.npmrc` 配的什么 registry 就用什么（比如阿里内网 `registry.anpm.alibaba-inc.com` 装得快）。**只读不改 lockfile** 的话怎么搞都行：日常 `npm install` 重装、`npm ci` 都按你 `~/.npmrc` 走。
+
+### ⚠️ 改依赖时必须用公网 registry
+
+GitHub Actions 不能访问阿里内网，**lockfile 里的 `resolved` URL 必须是公网的**，否则 CI 会失败。
+
+只在以下场景需要注意：
+- `npm install <new-pkg>` 加新依赖
+- `npm install <pkg>@latest` 升级某依赖
+- `npm update` 升级所有
+- `rm -rf node_modules package-lock.json && npm install` 彻底重装
+
+**正确姿势** —— 改依赖时强制走公网：
+
+```bash
+npm install --registry=https://registry.npmjs.org/ <pkg>
+```
+
+或者一次性切默认：
+```bash
+npm config set registry https://registry.npmjs.org/   # 临时切公网
+npm install <pkg>
+npm config set registry https://registry.anpm.alibaba-inc.com   # 切回内网
+```
+
+**CI 自动检查**：workflow 里有 `Verify lockfile uses public registry` 一步，push 含 `anpm.alibaba` / `npm.taobao` / `cnpmjs.org` / `registry.npmmirror` 的 lockfile 时直接失败并打印修复命令，不会污染 release。
 
 ## 常用命令
 
