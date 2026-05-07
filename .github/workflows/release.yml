@@ -10,7 +10,7 @@ permissions:
 
 env:
   # Opt-in to Node.js 24 runtime for JS actions (default starting 2026-06-02).
-  # Silences deprecation warning for actions/checkout@v4 and setup-node@v4.
+  # Silences deprecation warning for actions/checkout@v6 and setup-node@v4.
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
