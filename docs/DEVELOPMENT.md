@@ -1,0 +1,114 @@
+# 开发指南
+
+## 环境要求
+
+- Node.js ≥ 18
+- npm（也可以 pnpm，但 lockfile 是 npm 格式）
+- Chrome ≥ 138（Translator API 需要；MV3 需要 ≥ 109）
+
+## 一次性安装
+
+```bash
+cd /Users/shengli/work/ai/web-to-md-extension   # 项目根目录（建议改名为 magpie）
+npm install
+```
+
+## 常用命令
+
+| 命令 | 用途 |
+|---|---|
+| `npm run dev` | Vite 开发模式（HMR），但 MV3 content script 改了仍要 reload extension |
+| `npm run build` | 生产构建到 `dist/` |
+| `npm run typecheck` | `tsc --noEmit` 严格类型检查 |
+| `npm test` | vitest run（单测，~400ms） |
+| `npm run test:watch` | vitest watch 模式 |
+| `npm run preview` | Vite preview 服务（用得不多） |
+
+## 加载到 Chrome
+
+1. 跑 `npm run build`
+2. 打开 `chrome://extensions`
+3. 右上角开启 **开发者模式**
+4. 点 **加载已解压的扩展程序** → 选 `dist/`
+
+**改完代码后**：
+- 改了 background / content：必须在 `chrome://extensions` 点扩展卡的圆形 🔄 重新加载
+- 改了 content script：还要刷新已打开的旧标签页（content 才会注入新版本）
+- 改了 popup / options：直接关掉重开就行
+
+## 调试
+
+### 三个独立的 console
+
+| 想调什么 | 在哪看 |
+|---|---|
+| **Service Worker（背景脚本）** | `chrome://extensions` → Magpie → 点 "Service Worker" 链接 |
+| **Content Script** | 在被注入的页面打开 DevTools → Console，过滤 `[Magpie]` |
+| **Popup** | 右键 popup → 检查（弹独立 DevTools 窗口） |
+| **Options** | options 页打开 DevTools |
+
+### 常见调试场景
+
+**保存失败 / GitHub 报错**：
+- 看 SW console 里的 `[Magpie] saveLastCapture failed:` 完整 stack
+- 错误经过 `describeGitHubError`（client.ts），401/403/404 映射成中文
+
+**提取空白 / Readability 失败**：
+- 看 content script console（不是 SW console）
+- 会有 `[Magpie] Readability failed, using plain-text fallback:` 提示
+- 第三层兜底走 `<main>` / `<article>` / `<body>` textContent
+
+**进度条不动 / 卡死**：
+- popup 必须开着 SW 才存活
+- 长任务（多图片）保持 popup 开着
+
+**翻译不工作**：
+- popup console 看 `[Magpie] Translator API: zh→en pair unavailable on this Chrome`
+- `chrome://version` 检查版本 ≥ 138
+- 首次会下载约 25MB 模型，等 30s
+
+## 测试约定
+
+- 测试文件放 `tests/unit/`，文件名 `*.test.ts`
+- 测试**纯函数**：slug / hash / base64 / katex / tags
+- 不测试 chrome API / UI / 网络（成本大，端到端手动覆盖）
+- `linkedom.parseHTML(...)` 在 vitest 里能跑，用来模拟 Document
+
+## TypeScript 配置要点
+
+`tsconfig.json` 里两个比较"严"的开关：
+
+| 开关 | 影响 |
+|---|---|
+| `noUncheckedIndexedAccess` | `arr[0]` 类型变成 `T \| undefined`，必须显式判空 |
+| `verbatimModuleSyntax` | 类型 import 必须用 `import type`，否则 build 时被 tree-shake 失败 |
+
+新增文件如果是**纯类型**模块（如 `.d.ts`），不用加 `import type` 也可以。
+
+## 第三方依赖增减
+
+| 包 | 用途 | 在哪用 |
+|---|---|---|
+| `@mozilla/readability` | 正文提取 | content/extract.ts |
+| `turndown` + `turndown-plugin-gfm` | HTML→MD | lib/convert/turndown.ts |
+| `linkedom` | SW 内 DOM 垫片 | lib/convert/turndown.ts |
+| `pinyin-pro` | 中文转拼音兜底 | lib/slug/pinyin.ts |
+| `@crxjs/vite-plugin` | MV3 打包 | vite.config.ts |
+| `vitest` | 单测 | tests/ |
+
+加新依赖记得：
+1. `npm install <pkg>` 或 `npm install -D <pkg>`
+2. 跑一次 `npm run build` 确认 SW bundle 体积没爆炸（`dist/assets/index.ts-*.js`）
+3. 跑一次 `npm test` 确认没破坏现有测试
+
+## Git 状态
+
+当前**项目未 init git**。建议尽早：
+```bash
+cd /Users/shengli/work/ai/web-to-md-extension   # 项目根目录（建议改名为 magpie）
+git init
+git add .
+git commit -m "initial: Magpie MVP"
+```
+
+后续每完成一块功能 commit 一次，便于回退。

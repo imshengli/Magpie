@@ -1,0 +1,14 @@
+# Magpie 🐦 · 文档索引
+
+| 文件 | 用途 |
+|---|---|
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | 系统架构、数据流、模块职责、关键设计决策、踩坑记录 |
+| [DEVELOPMENT.md](./DEVELOPMENT.md) | 本地开发、构建、测试、调试、Chrome 加载 |
+| [HISTORY.md](./HISTORY.md) | 9 个开发阶段 + 后续增强（v0.2 / v0.3）的演进日志 |
+| [ROADMAP.md](./ROADMAP.md) | 已知问题、未来增强方向、扩展点 |
+
+**第一次接手项目？** → 按 ARCHITECTURE → DEVELOPMENT → ROADMAP 的顺序读。
+
+**想加新功能？** → 先翻 ROADMAP 看是否已规划，再翻 ARCHITECTURE 找扩展点。
+
+**想理解某段代码为什么这么写？** → HISTORY 里有阶段对应的设计决策与踩坑。
