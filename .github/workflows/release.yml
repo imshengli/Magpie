@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+env:
+  # Opt-in to Node.js 24 runtime for JS actions (default starting 2026-06-02).
+  # Silences deprecation warning for actions/checkout@v4 and setup-node@v4.
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -18,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'   # current LTS (Node 20 EOL 2026-04)
           cache: 'npm'
 
       - name: Install dependencies
