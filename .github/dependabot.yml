@@ -1,0 +1,50 @@
+# Auto-create PRs to bump dependencies. See
+# https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  # npm packages
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'Asia/Shanghai'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+    commit-message:
+      prefix: 'chore(deps)'
+      include: 'scope'
+    groups:
+      # Group dev tooling so updates land as one PR
+      dev-tooling:
+        patterns:
+          - 'vite'
+          - 'vitest'
+          - 'typescript'
+          - '@types/*'
+          - '@crxjs/*'
+      # Group runtime libs separately
+      runtime:
+        patterns:
+          - '@mozilla/readability'
+          - 'turndown*'
+          - 'linkedom'
+          - 'pinyin-pro'
+    ignore:
+      # Pin major versions of fragile deps; let dependabot only do minor/patch
+      - dependency-name: '@crxjs/vite-plugin'
+        update-types: ['version-update:semver-major']
+
+  # GitHub Actions
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+      - 'github-actions'
+    commit-message:
+      prefix: 'ci(deps)'
