@@ -26,6 +26,16 @@ jobs:
           node-version: '22'   # current LTS (Node 20 EOL 2026-04)
           cache: 'npm'
 
+      - name: Verify lockfile uses public registry
+        run: |
+          if grep -qE "anpm\.alibaba|npm\.taobao|cnpmjs\.org|registry\.npmmirror" package-lock.json; then
+            echo "::error::package-lock.json contains internal/mirror registry URLs, CI cannot reach them."
+            echo "Run locally:  npm install --registry=https://registry.npmjs.org/"
+            grep -nE "anpm\.alibaba|npm\.taobao|cnpmjs\.org|registry\.npmmirror" package-lock.json | head -3
+            exit 1
+          fi
+          echo "✓ Lockfile registry URLs are public"
+
       - name: Install dependencies
         run: npm ci --prefer-offline --no-audit --no-fund --loglevel http
         timeout-minutes: 5
