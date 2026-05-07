@@ -1,0 +1,16 @@
+# Hide lockfile noise in diff views (still tracked, just not visually expanded
+# in `git diff` / GitHub PR review). Run `git diff --text` if you really want
+# to see it.
+package-lock.json -diff linguist-generated=true
+
+# Force LF line endings for source files (cross-OS consistency)
+* text=auto eol=lf
+
+# Treat as binary (avoid line-ending mangling)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.svg text
+*.pdf binary
