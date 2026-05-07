@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Magpie · Settings</title>
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="page__header">
+        <h1>Magpie 🐦 · Settings</h1>
+        <p class="page__sub">配置目标 GitHub 仓库与 Personal Access Token</p>
+      </header>
+
+      <form class="form" id="form" novalidate>
+        <label class="field">
+          <span class="field__label">Owner</span>
+          <input
+            id="owner"
+            name="owner"
+            type="text"
+            placeholder="如 octocat"
+            autocomplete="off"
+            required
+          />
+          <span class="field__hint">GitHub 用户名或组织名</span>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Repository</span>
+          <input
+            id="repo"
+            name="repo"
+            type="text"
+            placeholder="如 my-knowledge-base"
+            autocomplete="off"
+            required
+          />
+          <span class="field__hint">仓库名（不含 owner 前缀）</span>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Branch</span>
+          <input
+            id="branch"
+            name="branch"
+            type="text"
+            placeholder="main"
+            value="main"
+            autocomplete="off"
+            required
+          />
+          <span class="field__hint">提交目标分支</span>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Personal Access Token</span>
+          <input
+            id="token"
+            name="token"
+            type="password"
+            placeholder="ghp_xxx 或 github_pat_xxx"
+            autocomplete="off"
+            required
+          />
+          <span class="field__hint">
+            建议 fine-grained PAT，最小权限 <code>Contents: Read and write</code>，仅授权目标仓库。
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">前往 GitHub 创建 →</a>
+          </span>
+        </label>
+
+        <div class="actions">
+          <button type="submit" class="btn btn--primary">保存</button>
+          <button type="button" class="btn" id="test">测试连接</button>
+          <button type="button" class="btn" id="clear">清空</button>
+          <span class="status" id="status"></span>
+        </div>
+      </form>
+
+      <section class="test-result" id="testResult" hidden></section>
+    </main>
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>
