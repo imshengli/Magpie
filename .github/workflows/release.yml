@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build extension
+        run: npm run build
+
+      - name: Package as zip (folder structure)
+        run: |
+          mkdir -p artifacts
+          cp -r dist artifacts/magpie
+          cd artifacts
+          zip -r "magpie-${GITHUB_REF_NAME}.zip" magpie
+          ls -la
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/magpie-*.zip
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          body: |
+            ## 安装方法
+
+            1. 下载下方的 `magpie-${{ github.ref_name }}.zip`
+            2. 解压（得到一个名为 `magpie/` 的目录）
+            3. 打开 Chrome → `chrome://extensions`
+            4. 右上角开启「开发者模式」
+            5. 点「加载已解压的扩展程序」→ 选解压出的 `magpie/` 目录
+
+            > 因 Chrome 安全策略限制，扩展暂未上架 Chrome Web Store，需通过此方式安装。
+
+            ---

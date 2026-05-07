@@ -101,14 +101,51 @@ npm install
 2. 跑一次 `npm run build` 确认 SW bundle 体积没爆炸（`dist/assets/index.ts-*.js`）
 3. 跑一次 `npm test` 确认没破坏现有测试
 
-## Git 状态
+## 发版
 
-当前**项目未 init git**。建议尽早：
+打 tag 自动跑 GitHub Actions，构建 + 测试 + 打包 zip + 创建 release。
+
 ```bash
-cd /Users/shengli/work/ai/web-to-md-extension   # 项目根目录（建议改名为 magpie）
-git init
-git add .
-git commit -m "initial: Magpie MVP"
+# 1. 改 package.json 的 "version" 字段，比如 0.3.0 → 0.3.1
+
+# 2. commit + push
+git add package.json
+git commit -m "chore: bump version to 0.3.1"
+git push
+
+# 3. 打 tag 并推送
+git tag v0.3.1
+git push --tags
 ```
 
-后续每完成一块功能 commit 一次，便于回退。
+push tag 后 1-2 分钟，去 https://github.com/imshengli/Magpie/releases 能看到新 release，附带 `magpie-v0.3.1.zip`。
+
+**Workflow 流程**（`.github/workflows/release.yml`）：
+
+```
+checkout → setup node 20 → npm ci → typecheck → test → build
+        → cp -r dist artifacts/magpie → zip → 创建 GitHub release
+```
+
+任一步失败都会终止，不会发坏 release。release notes 由 GitHub 根据上次 tag 后的 commits 自动生成。
+
+**版本号约定**：semver `MAJOR.MINOR.PATCH`
+- MAJOR：破坏性改动
+- MINOR：新功能（如 v0.3 加翻译）
+- PATCH：修 bug，无新功能
+
+## Git workflow
+
+仓库：`git@github.com:imshengli/Magpie.git`，主分支 `main`。
+
+每完成一块功能 commit 一次，commit message 用 conventional 风格：
+
+```
+feat: 加历史记录功能
+fix: 修进度条不消失
+refactor: 拆分 pipeline.ts
+docs: 更新 ARCHITECTURE
+chore: bump version to 0.3.1
+```
+
+后续要正式分发就走发版流程，否则 push 到 main 就行。
