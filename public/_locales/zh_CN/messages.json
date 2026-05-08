@@ -96,6 +96,7 @@
   "validate_repo_invalid": { "message": "Repo 含非法字符" },
 
   "opt_title": { "message": "Magpie · Settings" },
+  "opt_heading": { "message": "Settings" },
   "opt_subtitle": { "message": "配置目标 GitHub 仓库与 Personal Access Token" },
   "opt_field_owner": { "message": "Owner" },
   "opt_field_repo": { "message": "Repository" },

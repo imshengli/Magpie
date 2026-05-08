@@ -96,6 +96,7 @@
   "validate_repo_invalid": { "message": "Repo contains invalid characters" },
 
   "opt_title": { "message": "Magpie · Settings" },
+  "opt_heading": { "message": "Settings" },
   "opt_subtitle": { "message": "Configure your target GitHub repo and Personal Access Token" },
   "opt_field_owner": { "message": "Owner" },
   "opt_field_repo": { "message": "Repository" },
