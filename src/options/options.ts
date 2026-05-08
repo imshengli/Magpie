@@ -1,16 +1,33 @@
 import { getSettings, saveSettings, clearSettings } from '../lib/storage/settings';
 import { EMPTY_SETTINGS, type Settings } from '../types/settings';
 import { testConnection, type ConnectionResult } from '../lib/github/test-connection';
-import { applyI18n, t } from '../lib/i18n';
+import {
+  applyI18n,
+  initI18n,
+  reloadI18n,
+  t,
+  getPreferredLang,
+  setPreferredLang,
+  type Lang,
+} from '../lib/i18n';
 
+await initI18n();
 applyI18n();
 
 const form = document.getElementById('form') as HTMLFormElement;
 const clearBtn = document.getElementById('clear') as HTMLButtonElement;
 const testBtn = document.getElementById('test') as HTMLButtonElement;
+const langSelect = document.getElementById('lang') as HTMLSelectElement;
 const statusEl = document.getElementById('status') as HTMLSpanElement;
 const testResultEl = document.getElementById('testResult') as HTMLElement;
 const openOnboardingBtn = document.getElementById('openOnboarding') as HTMLButtonElement;
+
+langSelect.value = await getPreferredLang();
+langSelect.addEventListener('change', async () => {
+  await setPreferredLang(langSelect.value as Lang);
+  await reloadI18n();
+  applyI18n();
+});
 
 openOnboardingBtn.addEventListener('click', () => {
   void chrome.tabs.create({

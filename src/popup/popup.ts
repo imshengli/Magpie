@@ -5,7 +5,7 @@ import {
   isTranslatorAvailable,
   translateChineseToEnglish,
 } from '../lib/slug/translate';
-import { applyI18n, t } from '../lib/i18n';
+import { applyI18n, initI18n, t } from '../lib/i18n';
 import type {
   CaptureResponse,
   CapturedArticle,
@@ -15,6 +15,7 @@ import type {
   SaveResult,
 } from '../lib/messaging/types';
 
+await initI18n();
 applyI18n();
 
 const configEl = document.getElementById('config') as HTMLElement;

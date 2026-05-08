@@ -64,7 +64,8 @@ body {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   padding: 10px 12px;
   font-size: 14px;
   border: 1px solid rgba(127, 127, 127, 0.35);
@@ -73,9 +74,11 @@ body {
   color: inherit;
   outline: none;
   transition: border-color 0.15s;
+  font-family: inherit;
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
   border-color: #4caf50;
 }
 

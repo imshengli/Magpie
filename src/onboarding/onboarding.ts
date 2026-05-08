@@ -1,8 +1,9 @@
 import { getSettings, saveSettings } from '../lib/storage/settings';
 import { type Settings } from '../types/settings';
 import { testConnection, type ConnectionResult } from '../lib/github/test-connection';
-import { applyI18n, t } from '../lib/i18n';
+import { applyI18n, initI18n, t } from '../lib/i18n';
 
+await initI18n();
 applyI18n();
 
 const TOTAL_STEPS = 4;
