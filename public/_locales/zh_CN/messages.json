@@ -130,7 +130,7 @@
   "opt_test_readonly": { "message": "仅可读，无写权限" },
   "opt_test_connecting": { "message": "正在连接 GitHub…" },
 
-  "ob_welcome_title": { "message": "欢迎使用 Magpie 🐦" },
+  "ob_welcome_title": { "message": "欢迎使用 Magpie" },
   "ob_welcome_lead": { "message": "像喜鹊一样，把网上闪光的好东西叼回你的 GitHub 知识库。" },
   "ob_card1_title": { "message": "一键收藏" },
   "ob_card1_text": { "message": "任意文章 → 干净的 Markdown，原图本地化" },
@@ -162,8 +162,8 @@
   "ob_step4_title": { "message": "你已经准备好了" },
   "ob_step4_lead": { "message": "现在可以收藏第一篇文章了。" },
   "ob_step4_step1": { "message": "打开任意一篇文章页面" },
-  "ob_step4_step2_html": { "message": "点工具栏右上角的 <strong>🐦 Magpie</strong> 图标" },
+  "ob_step4_step2_html": { "message": "点工具栏右上角的 <strong>Magpie</strong> 图标" },
   "ob_step4_step3_html": { "message": "点 <strong>\"提取并转换\"</strong> → 编辑标签 → <strong>\"保存到 GitHub\"</strong>" },
   "ob_step4_step4": { "message": "几秒后看到绿色 commit 链接 = 文章已经在你的仓库里了 ✓" },
-  "ob_pin_tip": { "message": "💡 之后如果工具栏没看到 🐦 图标，点 Chrome 右上角的拼图块 → 把 Magpie \"图钉\" 上去。" }
+  "ob_pin_tip": { "message": "💡 之后如果工具栏没看到 图标，点 Chrome 右上角的拼图块 → 把 Magpie \"图钉\" 上去。" }
 }

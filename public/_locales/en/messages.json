@@ -130,7 +130,7 @@
   "opt_test_readonly": { "message": "read-only, no write permission" },
   "opt_test_connecting": { "message": "Connecting to GitHub…" },
 
-  "ob_welcome_title": { "message": "Welcome to Magpie 🐦" },
+  "ob_welcome_title": { "message": "Welcome to Magpie" },
   "ob_welcome_lead": { "message": "Like a magpie, take the shiny things from the web back to your GitHub knowledge base." },
   "ob_card1_title": { "message": "One-click capture" },
   "ob_card1_text": { "message": "Any article → clean Markdown, with images downloaded locally" },
@@ -162,8 +162,8 @@
   "ob_step4_title": { "message": "You're all set" },
   "ob_step4_lead": { "message": "Time to save your first article." },
   "ob_step4_step1": { "message": "Open any article page" },
-  "ob_step4_step2_html": { "message": "Click the <strong>🐦 Magpie</strong> icon in the top-right toolbar" },
+  "ob_step4_step2_html": { "message": "Click the <strong>Magpie</strong> icon in the top-right toolbar" },
   "ob_step4_step3_html": { "message": "Click <strong>\"Extract & convert\"</strong> → edit tags → <strong>\"Save to GitHub\"</strong>" },
   "ob_step4_step4": { "message": "Within seconds you'll see a green commit link = the article is in your repo ✓" },
-  "ob_pin_tip": { "message": "💡 If you don't see the 🐦 icon, click the puzzle piece in Chrome's toolbar and pin Magpie." }
+  "ob_pin_tip": { "message": "💡 If you don't see the icon, click the puzzle piece in Chrome's toolbar and pin Magpie." }
 }

@@ -1,4 +1,4 @@
-# Magpie 🐦
+# Magpie
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Release](https://github.com/imshengli/Magpie/actions/workflows/release.yml/badge.svg)](https://github.com/imshengli/Magpie/actions/workflows/release.yml)
@@ -91,7 +91,7 @@ RAG（Retrieval-Augmented Generation）是...
 4. 右上角开启**开发者模式**
 5. 点**加载已解压的扩展程序** → 选解压出的 `magpie/` 目录
 
-工具栏会出现 🐦 图标。
+工具栏会出现 图标。
 
 ---
 
@@ -119,7 +119,7 @@ RAG（Retrieval-Augmented Generation）是...
 ### 第 4 步：抓第一篇文章
 
 1. 打开任意文章页面
-2. 点 🐦 图标 → 点"提取并转换"
+2. 点 图标 → 点"提取并转换"
 3. 编辑标签（可选）→ 点"保存到 GitHub"
 4. 几秒后弹出绿色 commit 链接，文章已经在你的仓库里了
 

@@ -1,4 +1,4 @@
-# Contributing to Magpie 🐦
+# Contributing to Magpie
 
 谢谢你愿意贡献 Magpie！欢迎 PR、Issue、想法、批评。
 

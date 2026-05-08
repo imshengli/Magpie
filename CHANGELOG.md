@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **Magpie 🐦** will be documented in this file.
+All notable changes to **Magpie** will be documented in this file.
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
