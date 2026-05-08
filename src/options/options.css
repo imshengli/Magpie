@@ -183,3 +183,23 @@ body {
 .test-result__warn {
   color: #ff9800;
 }
+
+.page__footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(127, 127, 127, 0.15);
+}
+
+.link {
+  background: none;
+  border: none;
+  font-size: 12px;
+  color: #4caf50;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}

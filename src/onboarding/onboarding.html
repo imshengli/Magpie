@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>欢迎使用 Magpie 🐦</title>
+    <link rel="stylesheet" href="./onboarding.css" />
+  </head>
+  <body>
+    <main class="ob">
+      <header class="ob__header">
+        <img src="/icons/icon-128.png" class="ob__logo" alt="Magpie logo" width="56" height="56" />
+        <span class="ob__brand">Magpie</span>
+      </header>
+
+      <nav class="ob__steps" aria-label="进度">
+        <span class="ob__step ob__step--active" data-step="1">1 · 欢迎</span>
+        <span class="ob__step" data-step="2">2 · 准备 GitHub</span>
+        <span class="ob__step" data-step="3">3 · 配置</span>
+        <span class="ob__step" data-step="4">4 · 完成</span>
+      </nav>
+
+      <!-- ─── Step 1: Welcome ─── -->
+      <section class="ob__pane" data-pane="1">
+        <h1 class="ob__title">欢迎使用 Magpie 🐦</h1>
+        <p class="ob__lead">像喜鹊一样，把网上闪光的好东西叼回你的 GitHub 知识库。</p>
+
+        <div class="ob__cards">
+          <div class="ob__card">
+            <div class="ob__card-icon">📥</div>
+            <h3>一键收藏</h3>
+            <p>任意文章 → 干净的 Markdown，原图本地化</p>
+          </div>
+          <div class="ob__card">
+            <div class="ob__card-icon">🔒</div>
+            <h3>零遥测</h3>
+            <p>token 只存你本机，文章只传你自己的仓库</p>
+          </div>
+          <div class="ob__card">
+            <div class="ob__card-icon">🌐</div>
+            <h3>本地翻译</h3>
+            <p>中文标题用 Chrome 内置 Gemini Nano 转英文 slug</p>
+          </div>
+        </div>
+
+        <div class="ob__nav">
+          <span></span>
+          <button type="button" class="btn btn--primary" data-next>开始配置 →</button>
+        </div>
+      </section>
+
+      <!-- ─── Step 2: GitHub setup ─── -->
+      <section class="ob__pane" data-pane="2" hidden>
+        <h1 class="ob__title">准备 GitHub</h1>
+        <p class="ob__lead">两件事：建一个仓库 + 创建一个 Personal Access Token (PAT)。</p>
+
+        <div class="ob__step-block">
+          <h3>① 新建一个仓库作为知识库</h3>
+          <p>公开 / 私有都行。建议起名 <code>knowledge-base</code> 之类。</p>
+          <a href="https://github.com/new" target="_blank" rel="noopener" class="btn">去 GitHub 建仓库 →</a>
+        </div>
+
+        <div class="ob__step-block">
+          <h3>② 创建 Fine-grained Personal Access Token</h3>
+          <ol class="ob__list">
+            <li>访问 GitHub Token 设置页（下方按钮）</li>
+            <li>选 <strong>Fine-grained personal access token</strong></li>
+            <li><strong>Repository access</strong> → "Only select repositories" → 选你刚建的仓库</li>
+            <li><strong>Permissions</strong> → 找 <strong>Contents</strong> → 选 <strong>Read and write</strong></li>
+            <li>生成 token，复制出来（<code>github_pat_...</code>）</li>
+          </ol>
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" class="btn">去创建 Token →</a>
+        </div>
+
+        <div class="ob__nav">
+          <button type="button" class="btn" data-prev>← 上一步</button>
+          <button type="button" class="btn btn--primary" data-next>已经建好 →</button>
+        </div>
+      </section>
+
+      <!-- ─── Step 3: Configure ─── -->
+      <section class="ob__pane" data-pane="3" hidden>
+        <h1 class="ob__title">填入配置</h1>
+        <p class="ob__lead">把上一步建好的仓库和 token 填进来，先测试再保存。</p>
+
+        <form class="ob__form" id="form" novalidate>
+          <label class="field">
+            <span class="field__label">Owner</span>
+            <input id="owner" name="owner" type="text" placeholder="你的 GitHub 用户名" autocomplete="off" required />
+          </label>
+          <label class="field">
+            <span class="field__label">Repository</span>
+            <input id="repo" name="repo" type="text" placeholder="knowledge-base" autocomplete="off" required />
+          </label>
+          <label class="field">
+            <span class="field__label">Branch</span>
+            <input id="branch" name="branch" type="text" placeholder="main" value="main" autocomplete="off" required />
+          </label>
+          <label class="field">
+            <span class="field__label">Personal Access Token</span>
+            <input id="token" name="token" type="password" placeholder="github_pat_..." autocomplete="off" required />
+          </label>
+        </form>
+
+        <div class="ob__test">
+          <button type="button" class="btn" id="test">测试连接</button>
+          <span class="ob__test-status" id="testStatus"></span>
+        </div>
+        <section class="ob__test-detail" id="testResult" hidden></section>
+
+        <div class="ob__nav">
+          <button type="button" class="btn" data-prev>← 上一步</button>
+          <button type="button" class="btn btn--primary" id="saveAndContinue" disabled>保存并继续 →</button>
+        </div>
+      </section>
+
+      <!-- ─── Step 4: Done ─── -->
+      <section class="ob__pane" data-pane="4" hidden>
+        <div class="ob__celebrate">🎉</div>
+        <h1 class="ob__title">你已经准备好了</h1>
+        <p class="ob__lead">现在可以收藏第一篇文章了。</p>
+
+        <ol class="ob__list ob__list--big">
+          <li>打开任意一篇文章页面</li>
+          <li>点工具栏右上角的 <strong>🐦 Magpie</strong> 图标</li>
+          <li>点 <strong>"提取并转换"</strong> → 编辑标签 → <strong>"保存到 GitHub"</strong></li>
+          <li>几秒后看到绿色 commit 链接 = 文章已经在你的仓库里了 ✓</li>
+        </ol>
+
+        <div class="ob__tip">
+          💡 之后如果工具栏没看到 🐦 图标，点 Chrome 右上角的拼图块 → 把 Magpie "图钉" 上去。
+        </div>
+
+        <div class="ob__nav">
+          <span></span>
+          <button type="button" class="btn btn--primary" id="finish">完成 — 关闭这个标签页</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./onboarding.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,319 @@
+:root {
+  color-scheme: light dark;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  background: #fafafa;
+  color: #1a1a1a;
+  min-height: 100vh;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #1a1a1a;
+    color: #fafafa;
+  }
+}
+
+.ob {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.ob__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.ob__logo {
+  border-radius: 12px;
+}
+
+.ob__brand {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* ─── Stepper ─── */
+.ob__steps {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 32px;
+  padding: 8px;
+  background: rgba(127, 127, 127, 0.08);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.ob__step {
+  flex: 1;
+  padding: 8px 10px;
+  text-align: center;
+  border-radius: 6px;
+  opacity: 0.5;
+  transition: all 0.2s;
+}
+
+.ob__step--active {
+  background: #4caf50;
+  color: #fff;
+  opacity: 1;
+  font-weight: 600;
+}
+
+.ob__step--done {
+  opacity: 1;
+  color: #4caf50;
+}
+
+/* ─── Pane ─── */
+.ob__pane {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ob__title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ob__lead {
+  font-size: 15px;
+  opacity: 0.75;
+  line-height: 1.6;
+}
+
+/* ─── Welcome cards ─── */
+.ob__cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.ob__card {
+  background: rgba(127, 127, 127, 0.08);
+  padding: 16px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.ob__card-icon {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.ob__card h3 {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.ob__card p {
+  font-size: 12px;
+  opacity: 0.7;
+  line-height: 1.5;
+}
+
+/* ─── Step blocks (Step 2) ─── */
+.ob__step-block {
+  background: rgba(127, 127, 127, 0.06);
+  border-left: 3px solid #4caf50;
+  padding: 16px 20px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ob__step-block h3 {
+  font-size: 15px;
+}
+
+.ob__step-block p {
+  font-size: 13px;
+  opacity: 0.8;
+  line-height: 1.6;
+}
+
+.ob__list {
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.8;
+  opacity: 0.85;
+}
+
+.ob__list--big {
+  font-size: 14px;
+  line-height: 2;
+  padding-left: 28px;
+}
+
+.ob__list li::marker {
+  color: #4caf50;
+  font-weight: 700;
+}
+
+code {
+  font-family: 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  padding: 2px 6px;
+  background: rgba(127, 127, 127, 0.15);
+  border-radius: 4px;
+}
+
+/* ─── Form ─── */
+.ob__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.field input {
+  padding: 10px 14px;
+  font-size: 14px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.field input:focus {
+  border-color: #4caf50;
+}
+
+.ob__test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.ob__test-status {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.ob__test-status--ok { color: #4caf50; }
+.ob__test-status--err { color: #e53935; }
+
+.ob__test-detail {
+  background: rgba(76, 175, 80, 0.1);
+  border-left: 3px solid #4caf50;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.ob__test-detail--err {
+  background: rgba(229, 57, 53, 0.1);
+  border-left-color: #e53935;
+  font-family: 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ob__test-row {
+  display: flex;
+  gap: 10px;
+}
+
+.ob__test-key {
+  opacity: 0.7;
+  min-width: 90px;
+}
+
+.ob__test-value {
+  font-family: 'SF Mono', Menlo, monospace;
+}
+
+/* ─── Done celebration ─── */
+.ob__celebrate {
+  font-size: 64px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.ob__tip {
+  background: rgba(255, 152, 0, 0.12);
+  border-left: 3px solid #ff9800;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ─── Nav (next/back) ─── */
+.ob__nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+  gap: 12px;
+}
+
+.btn {
+  padding: 10px 20px;
+  font-size: 14px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(127, 127, 127, 0.1);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: #4caf50;
+  border-color: #4caf50;
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #43a047;
+}

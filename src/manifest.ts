@@ -34,4 +34,10 @@ export default defineManifest({
   ],
   permissions: ['storage', 'activeTab', 'scripting'],
   host_permissions: ['<all_urls>'],
+  web_accessible_resources: [
+    {
+      resources: ['src/onboarding/onboarding.html'],
+      matches: ['<all_urls>'],
+    },
+  ],
 });

@@ -4,6 +4,11 @@ import { describeError } from '../lib/util/error';
 
 chrome.runtime.onInstalled.addListener((details) => {
   console.log('[Magpie] installed', details.reason);
+  if (details.reason === 'install') {
+    void chrome.tabs.create({
+      url: chrome.runtime.getURL('src/onboarding/onboarding.html'),
+    });
+  }
 });
 
 chrome.runtime.onMessage.addListener((msg: Request, _sender, sendResponse) => {

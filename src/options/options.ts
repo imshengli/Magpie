@@ -7,6 +7,13 @@ const clearBtn = document.getElementById('clear') as HTMLButtonElement;
 const testBtn = document.getElementById('test') as HTMLButtonElement;
 const statusEl = document.getElementById('status') as HTMLSpanElement;
 const testResultEl = document.getElementById('testResult') as HTMLElement;
+const openOnboardingBtn = document.getElementById('openOnboarding') as HTMLButtonElement;
+
+openOnboardingBtn.addEventListener('click', () => {
+  void chrome.tabs.create({
+    url: chrome.runtime.getURL('src/onboarding/onboarding.html'),
+  });
+});
 
 function readForm(): Settings {
   const data = new FormData(form);
