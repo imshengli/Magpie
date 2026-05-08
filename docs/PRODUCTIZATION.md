@@ -13,7 +13,7 @@
 | 2 | 写隐私政策 `docs/PRIVACY.md` | 🔴 必须 | 30 min | ✅ DONE (2026-05-08) |
 | 3 | GitHub Issue / PR 模板 | 🔴 必须 | 30 min | ✅ DONE (2026-05-08) |
 | 4 | CONTRIBUTING.md / CODE_OF_CONDUCT.md | 🟡 建议 | 30 min | ✅ DONE (2026-05-08) |
-| 5 | CHANGELOG.md（自动生成） | 🟡 建议 | 1 h | ⏳ TODO |
+| 5 | CHANGELOG.md（自动生成） | 🟡 建议 | 1 h | ✅ DONE (2026-05-08) |
 | 6 | 正经图标（128/48/16） | 🔴 必须 | 1-2 h | ⏳ TODO |
 | 7 | 首次使用引导（onboarding 页） | 🟡 建议 | 半天 | ⏳ TODO |
 | 8 | i18n 中英双语（chrome.i18n） | 🟡 建议 | 1 天 | ⏳ TODO |

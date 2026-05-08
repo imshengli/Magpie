@@ -135,15 +135,25 @@ npm config set registry https://registry.anpm.alibaba-inc.com   # 切回内网
 ```bash
 # 1. 改 package.json 的 "version" 字段，比如 0.3.0 → 0.3.1
 
-# 2. commit + push
-git add package.json
+# 2. 更新 CHANGELOG（自动从 conventional commits 生成）
+npm run changelog
+#    手动检查 / 微调 CHANGELOG.md，必要时补一些 chore/docs 不会被自动收录的亮点
+
+# 3. commit + push
+git add package.json CHANGELOG.md
 git commit -m "chore: bump version to 0.3.1"
 git push
 
-# 3. 打 tag 并推送
+# 4. 打 tag 并推送
 git tag v0.3.1
 git push --tags
 ```
+
+**关于 CHANGELOG**：
+- `npm run changelog` 增量追加自上次 tag 以来的 commit
+- `npm run changelog:all` 全量重新生成（首次或大修历史用，会覆盖现有内容）
+- 默认只收 `feat:` / `fix:` / `perf:`，`chore:` / `docs:` / `refactor:` 不入表
+- 用户重要的内部改进（比如重构带性能提升）建议直接用 `feat:` 或 `perf:` 前缀，让它入表
 
 push tag 后 1-2 分钟，去 https://github.com/imshengli/Magpie/releases 能看到新 release，附带 `magpie-v0.3.1.zip`。
 
