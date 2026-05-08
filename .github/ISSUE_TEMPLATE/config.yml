@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Discussions
+    url: https://github.com/imshengli/Magpie/discussions
+    about: General questions, ideas, show & tell
+  - name: 📖 Documentation
+    url: https://github.com/imshengli/Magpie/tree/main/docs
+    about: Architecture / Development / Roadmap docs
+  - name: 🔒 Privacy concerns
+    url: mailto:shengli0218@gmail.com
+    about: Email for privacy-related questions

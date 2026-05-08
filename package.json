@@ -3,6 +3,16 @@
   "version": "0.3.0",
   "description": "Magpie — collect web articles into your GitHub knowledge base, as clean Markdown",
   "private": true,
+  "license": "MIT",
+  "author": "imshengli <shengli0218@gmail.com>",
+  "homepage": "https://github.com/imshengli/Magpie",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/imshengli/Magpie.git"
+  },
+  "bugs": {
+    "url": "https://github.com/imshengli/Magpie/issues"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
