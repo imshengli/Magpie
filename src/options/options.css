@@ -27,9 +27,9 @@ body {
 }
 
 .page {
-  max-width: 560px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 24px;
 }
 
 .page__header {
