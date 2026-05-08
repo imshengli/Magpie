@@ -130,6 +130,7 @@
   "opt_test_readonly": { "message": "read-only, no write permission" },
   "opt_test_connecting": { "message": "Connecting to GitHub…" },
 
+  "ob_header_subtitle": { "message": "Setup Guide" },
   "ob_welcome_title": { "message": "Welcome to Magpie" },
   "ob_welcome_lead": { "message": "Like a magpie, take the shiny things from the web back to your GitHub knowledge base." },
   "ob_card1_title": { "message": "One-click capture" },

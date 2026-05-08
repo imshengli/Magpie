@@ -33,13 +33,28 @@ body {
 }
 
 .page__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 32px;
+}
+
+.page__logo {
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.page__header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .page__header h1 {
   font-size: 22px;
-  font-weight: 600;
-  margin-bottom: 6px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin: 0;
 }
 
 .page__sub {

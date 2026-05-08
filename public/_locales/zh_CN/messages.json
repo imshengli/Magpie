@@ -130,6 +130,7 @@
   "opt_test_readonly": { "message": "仅可读，无写权限" },
   "opt_test_connecting": { "message": "正在连接 GitHub…" },
 
+  "ob_header_subtitle": { "message": "使用引导" },
   "ob_welcome_title": { "message": "欢迎使用 Magpie" },
   "ob_welcome_lead": { "message": "像喜鹊一样，把网上闪光的好东西叼回你的 GitHub 知识库。" },
   "ob_card1_title": { "message": "一键收藏" },
