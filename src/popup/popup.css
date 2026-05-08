@@ -37,7 +37,12 @@ body {
 .popup__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+}
+
+.popup__logo {
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .popup__title {
