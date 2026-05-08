@@ -17,50 +17,148 @@ body {
   background: #fafafa;
   color: #1a1a1a;
   min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 @media (prefers-color-scheme: dark) {
   body {
-    background: #1a1a1a;
-    color: #fafafa;
+    background: #0f0f0f;
+    color: #eee;
   }
 }
 
-.page {
-  max-width: 720px;
-  margin: 0 auto;
+/* ==========================================================================
+   App layout — fixed 1000px, sidebar (220) + content (rest)
+   ========================================================================== */
+
+.app {
+  width: 1000px;
+  margin: 24px auto;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  align-items: stretch;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+/* ─── Sidebar ─────────────────────────────────────────────────────── */
+
+.sidebar {
+  background: #f5f6f8;
   padding: 24px;
 }
 
-.page__header {
+.sidebar__brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 32px;
+  gap: 10px;
+  padding: 0 8px 14px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.15);
+  margin-bottom: 24px;
 }
 
-.page__logo {
-  border-radius: 10px;
+.sidebar__brand img {
+  border-radius: 8px;
   flex-shrink: 0;
 }
 
-.page__header-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.page__header h1 {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+.sidebar__name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   margin: 0;
 }
 
-.page__sub {
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+
+.nav-item:hover {
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.nav-item--active {
+  background: rgba(76, 175, 80, 0.12);
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.nav-item__icon {
+  font-size: 14px;
+  width: 18px;
+  text-align: center;
+  line-height: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .app {
+    background: #1a1a1a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  .sidebar {
+    background: #161616;
+    border-right-color: rgba(255, 255, 255, 0.06);
+  }
+  .nav-item--active {
+    background: rgba(76, 175, 80, 0.18);
+    color: #a5d6a7;
+  }
+}
+
+/* ─── Content + views ─────────────────────────────────────────────── */
+
+.content {
+  padding: 24px;
+  min-width: 0;
+}
+
+.view { display: none; }
+.view--current { display: block; animation: view-fade 0.18s ease-out; }
+
+@keyframes view-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.view__header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.15);
+}
+
+.view__title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  letter-spacing: 0.01em;
+}
+
+.view__subtitle {
   font-size: 13px;
   opacity: 0.7;
+  margin: 0;
 }
+
+/* ==========================================================================
+   Form (Settings view) — preserved from previous design
+   ========================================================================== */
 
 .form {
   display: flex;
@@ -120,9 +218,14 @@ body {
   align-items: center;
   gap: 12px;
   margin-top: 8px;
+  flex-wrap: wrap;
 }
 
+/* Buttons (also reused in guide/feedback) */
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 8px 18px;
   font-size: 13px;
   border: 1px solid rgba(127, 127, 127, 0.35);
@@ -130,6 +233,8 @@ body {
   background: transparent;
   color: inherit;
   cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
   transition: background 0.15s;
 }
 
@@ -153,14 +258,10 @@ body {
   transition: opacity 0.2s;
 }
 
-.status--ok {
-  color: #4caf50;
-}
+.status--ok { color: #4caf50; }
+.status--err { color: #e53935; }
 
-.status--err {
-  color: #e53935;
-}
-
+/* Test result panel (Settings view) */
 .test-result {
   margin-top: 20px;
   padding: 14px 16px;
@@ -171,10 +272,7 @@ body {
   background: rgba(127, 127, 127, 0.08);
 }
 
-.test-result--ok {
-  border-left-color: #4caf50;
-}
-
+.test-result--ok { border-left-color: #4caf50; }
 .test-result--err {
   border-left-color: #e53935;
   font-family: 'SF Mono', Menlo, monospace;
@@ -183,41 +281,176 @@ body {
   word-break: break-word;
 }
 
-.test-result__row {
-  display: flex;
-  gap: 8px;
-}
+.test-result__row { display: flex; gap: 8px; }
+.test-result__key { opacity: 0.7; min-width: 90px; }
+.test-result__value { font-family: 'SF Mono', Menlo, monospace; font-size: 12px; }
+.test-result__warn { color: #ff9800; }
 
-.test-result__key {
-  opacity: 0.7;
-  min-width: 90px;
-}
+/* ==========================================================================
+   Guide view — read-only walkthrough of onboarding steps
+   ========================================================================== */
 
-.test-result__value {
-  font-family: 'SF Mono', Menlo, monospace;
-  font-size: 12px;
-}
-
-.test-result__warn {
-  color: #ff9800;
-}
-
-.page__footer {
+.guide-step + .guide-step {
   margin-top: 32px;
-  padding-top: 16px;
+  padding-top: 24px;
   border-top: 1px solid rgba(127, 127, 127, 0.15);
 }
 
-.link {
-  background: none;
-  border: none;
+.guide-step h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.guide-step__lead {
+  font-size: 13px;
+  opacity: 0.85;
+  margin: 0 0 16px;
+}
+
+.guide-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.guide-card {
+  background: rgba(127, 127, 127, 0.05);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.guide-card__icon {
+  font-size: 22px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.guide-card h4 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.guide-card p {
   font-size: 12px;
+  opacity: 0.78;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.guide-block {
+  margin-bottom: 16px;
+}
+
+.guide-block:last-child { margin-bottom: 0; }
+
+.guide-block h4 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.guide-block p {
+  font-size: 12px;
+  opacity: 0.78;
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.guide-block .btn {
+  margin-top: 4px;
+}
+
+.guide-list {
+  font-size: 13px;
+  margin: 0 0 16px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.6;
+}
+
+.guide-list code {
+  font-family: 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.15);
+}
+
+.guide-list a {
   color: #4caf50;
-  cursor: pointer;
-  padding: 0;
   text-decoration: none;
 }
 
-.link:hover {
+.guide-list a:hover {
   text-decoration: underline;
+}
+
+.guide-tip {
+  background: rgba(255, 193, 7, 0.12);
+  border-left: 3px solid #ffc107;
+  padding: 10px 14px;
+  font-size: 12px;
+  border-radius: 4px;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   Feedback view — three external-link cards
+   ========================================================================== */
+
+.feedback-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.feedback-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: rgba(127, 127, 127, 0.05);
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  min-height: 160px;
+}
+
+.feedback-card:hover {
+  border-color: rgba(76, 175, 80, 0.4);
+  transform: translateY(-2px);
+  background: rgba(76, 175, 80, 0.05);
+}
+
+.feedback-card__icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.feedback-card h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.feedback-card p {
+  font-size: 12px;
+  opacity: 0.75;
+  margin: 0;
+  flex: 1;
+  line-height: 1.55;
+}
+
+.feedback-card__cta {
+  font-size: 12px;
+  color: #4caf50;
+  font-weight: 500;
+  margin-top: 4px;
 }

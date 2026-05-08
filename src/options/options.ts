@@ -14,25 +14,49 @@ import {
 await initI18n();
 applyI18n();
 
+// ─── Hash router ───────────────────────────────────────────────────────────
+
+type Route = 'settings' | 'guide' | 'feedback';
+const VALID_ROUTES: readonly Route[] = ['settings', 'guide', 'feedback'] as const;
+const DEFAULT_ROUTE: Route = 'settings';
+
+function parseRoute(): Route {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  return (VALID_ROUTES as readonly string[]).includes(raw) ? (raw as Route) : DEFAULT_ROUTE;
+}
+
+function activateRoute(route: Route): void {
+  document.querySelectorAll<HTMLElement>('.view').forEach((el) => {
+    el.classList.toggle('view--current', el.dataset.view === route);
+  });
+  document.querySelectorAll<HTMLElement>('.nav-item').forEach((el) => {
+    el.classList.toggle('nav-item--active', el.dataset.route === route);
+  });
+  // Scroll the content area to top so a deep section doesn't carry over.
+  document.querySelector('.content')?.scrollTo?.({ top: 0 });
+}
+
+window.addEventListener('hashchange', () => activateRoute(parseRoute()));
+// Normalize URL on first load so reload preserves the active tab.
+if (!window.location.hash) {
+  window.history.replaceState(null, '', `#/${DEFAULT_ROUTE}`);
+}
+activateRoute(parseRoute());
+
+// ─── Settings form ─────────────────────────────────────────────────────────
+
 const form = document.getElementById('form') as HTMLFormElement;
 const clearBtn = document.getElementById('clear') as HTMLButtonElement;
 const testBtn = document.getElementById('test') as HTMLButtonElement;
 const langSelect = document.getElementById('lang') as HTMLSelectElement;
 const statusEl = document.getElementById('status') as HTMLSpanElement;
 const testResultEl = document.getElementById('testResult') as HTMLElement;
-const openOnboardingBtn = document.getElementById('openOnboarding') as HTMLButtonElement;
 
 langSelect.value = await getPreferredLang();
 langSelect.addEventListener('change', async () => {
   await setPreferredLang(langSelect.value as Lang);
   await reloadI18n();
   applyI18n();
-});
-
-openOnboardingBtn.addEventListener('click', () => {
-  void chrome.tabs.create({
-    url: chrome.runtime.getURL('src/onboarding/onboarding.html'),
-  });
 });
 
 function readForm(): Settings {
@@ -46,10 +70,10 @@ function readForm(): Settings {
 }
 
 function fillForm(s: Settings): void {
-  (form.elements.namedItem('owner') as HTMLInputElement).value = s.owner;
-  (form.elements.namedItem('repo') as HTMLInputElement).value = s.repo;
+  (form.elements.namedItem('owner')  as HTMLInputElement).value = s.owner;
+  (form.elements.namedItem('repo')   as HTMLInputElement).value = s.repo;
   (form.elements.namedItem('branch') as HTMLInputElement).value = s.branch;
-  (form.elements.namedItem('token') as HTMLInputElement).value = s.token;
+  (form.elements.namedItem('token')  as HTMLInputElement).value = s.token;
 }
 
 function flash(message: string, kind: 'ok' | 'err'): void {
@@ -98,17 +122,13 @@ function renderTest(result: ConnectionResult): void {
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => {
     switch (ch) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      default: return '&#39;';
+      case '&':  return '&amp;';
+      case '<':  return '&lt;';
+      case '>':  return '&gt;';
+      case '"':  return '&quot;';
+      default:   return '&#39;';
     }
   });
-}
-
-async function init(): Promise<void> {
-  fillForm(await getSettings());
 }
 
 form.addEventListener('submit', async (event) => {
@@ -145,4 +165,4 @@ testBtn.addEventListener('click', async () => {
   }
 });
 
-void init();
+void getSettings().then(fillForm);

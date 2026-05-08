@@ -82,6 +82,25 @@
   "panel_extract_pending": { "message": "Ready to capture this page — click below to start." },
   "panel_uploading": { "message": "Saving to GitHub…" },
 
+  "nav_settings": { "message": "Settings" },
+  "nav_guide": { "message": "Guide" },
+  "nav_feedback": { "message": "Feedback" },
+
+  "guide_configure_title": { "message": "Fill in your configuration" },
+  "guide_configure_lead": { "message": "Drop the values you just prepared into the Settings tab. Here's what each field means:" },
+  "guide_goto_settings": { "message": "Go to Settings →" },
+
+  "feedback_subtitle": { "message": "Hit a problem, got an idea, or want to chat? Reach us through any channel below." },
+  "feedback_issue_title": { "message": "File an Issue" },
+  "feedback_issue_text": { "message": "Report bugs, suggest improvements, request features. All feedback is publicly tracked." },
+  "feedback_issue_cta": { "message": "Open GitHub Issues →" },
+  "feedback_discussion_title": { "message": "Join the Discussion" },
+  "feedback_discussion_text": { "message": "Ask questions, share workflows, swap ideas. A lighter forum than Issues." },
+  "feedback_discussion_cta": { "message": "Join Discussions →" },
+  "feedback_email_title": { "message": "Send an Email" },
+  "feedback_email_text": { "message": "For private notes, sensitive matters, or anything you'd rather not post publicly." },
+  "feedback_email_cta": { "message": "Compose Email →" },
+
   "btn_start_extract": { "message": "Start capture" },
   "btn_save_to_github": { "message": "Save to GitHub" },
   "btn_retry": { "message": "Retry" },

@@ -82,6 +82,25 @@
   "panel_extract_pending": { "message": "准备抽取当前页面，点击下方开始" },
   "panel_uploading": { "message": "正在保存到 GitHub…" },
 
+  "nav_settings": { "message": "设置" },
+  "nav_guide": { "message": "使用引导" },
+  "nav_feedback": { "message": "使用反馈" },
+
+  "guide_configure_title": { "message": "填入配置" },
+  "guide_configure_lead": { "message": "把刚才准备好的信息填到「设置」栏目里。每个字段的含义如下：" },
+  "guide_goto_settings": { "message": "前往设置 →" },
+
+  "feedback_subtitle": { "message": "遇到问题、有想法、想交流？欢迎通过下面任意一种方式联系我们。" },
+  "feedback_issue_title": { "message": "提交 Issue" },
+  "feedback_issue_text": { "message": "报 Bug、提建议、申请新功能。所有反馈都公开可见。" },
+  "feedback_issue_cta": { "message": "前往 GitHub Issues →" },
+  "feedback_discussion_title": { "message": "参与讨论" },
+  "feedback_discussion_text": { "message": "提问、分享用法、交流想法。比 Issue 更轻松的对话场所。" },
+  "feedback_discussion_cta": { "message": "加入 Discussions →" },
+  "feedback_email_title": { "message": "发送邮件" },
+  "feedback_email_text": { "message": "私下交流、敏感问题或不便公开的反馈，可以直接发邮件。" },
+  "feedback_email_cta": { "message": "撰写邮件 →" },
+
   "btn_start_extract": { "message": "开始提取" },
   "btn_save_to_github": { "message": "保存到 GitHub" },
   "btn_retry": { "message": "重试" },

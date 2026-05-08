@@ -6,90 +6,191 @@
     <link rel="stylesheet" href="./options.css" />
   </head>
   <body>
-    <main class="page">
-      <header class="page__header">
-        <img src="/icons/icon-128.png" class="page__logo" alt="Magpie logo" width="40" height="40" />
-        <h1>Magpie · <span data-i18n="opt_heading">Settings</span></h1>
-      </header>
+    <div class="app">
+      <!-- ─── Sidebar ──────────────────────────────────────────────── -->
+      <aside class="sidebar">
+        <header class="sidebar__brand">
+          <img src="/icons/icon-128.png" alt="Magpie logo" width="36" height="36" />
+          <h1 class="sidebar__name">Magpie</h1>
+        </header>
+        <nav class="sidebar__nav" aria-label="Magpie">
+          <a href="#/guide" class="nav-item" data-route="guide">
+            <span class="nav-item__icon" aria-hidden="true">📖</span>
+            <span class="nav-item__label" data-i18n="nav_guide">使用引导</span>
+          </a>
+          <a href="#/settings" class="nav-item" data-route="settings">
+            <span class="nav-item__icon" aria-hidden="true">⚙</span>
+            <span class="nav-item__label" data-i18n="nav_settings">设置</span>
+          </a>
+          <a href="#/feedback" class="nav-item" data-route="feedback">
+            <span class="nav-item__icon" aria-hidden="true">💬</span>
+            <span class="nav-item__label" data-i18n="nav_feedback">使用反馈</span>
+          </a>
+        </nav>
+      </aside>
 
-      <form class="form" id="form" novalidate>
-        <label class="field">
-          <span class="field__label" data-i18n="opt_field_lang">Language</span>
-          <select id="lang" name="lang">
-            <option value="auto" data-i18n="opt_lang_auto">Auto</option>
-            <option value="zh_CN" data-i18n="opt_lang_zh_CN">中文</option>
-            <option value="en" data-i18n="opt_lang_en">English</option>
-          </select>
-          <span class="field__hint" data-i18n="opt_hint_lang">…</span>
-        </label>
+      <!-- ─── Main content ─────────────────────────────────────────── -->
+      <main class="content">
 
-        <label class="field">
-          <span class="field__label" data-i18n="opt_field_owner">Owner</span>
-          <input
-            id="owner"
-            name="owner"
-            type="text"
-            data-i18n-placeholder="opt_owner_placeholder"
-            autocomplete="off"
-            required
-          />
-          <span class="field__hint" data-i18n="opt_hint_owner">…</span>
-        </label>
+        <!-- ─── Settings view ─── -->
+        <section class="view" data-view="settings">
+          <header class="view__header">
+            <h2 class="view__title" data-i18n="nav_settings">设置</h2>
+          </header>
 
-        <label class="field">
-          <span class="field__label" data-i18n="opt_field_repo">Repository</span>
-          <input
-            id="repo"
-            name="repo"
-            type="text"
-            data-i18n-placeholder="opt_repo_placeholder"
-            autocomplete="off"
-            required
-          />
-          <span class="field__hint" data-i18n="opt_hint_repo">…</span>
-        </label>
+          <form class="form" id="form" novalidate>
+            <label class="field">
+              <span class="field__label" data-i18n="opt_field_lang">Language</span>
+              <select id="lang" name="lang">
+                <option value="auto" data-i18n="opt_lang_auto">Auto</option>
+                <option value="zh_CN" data-i18n="opt_lang_zh_CN">中文</option>
+                <option value="en" data-i18n="opt_lang_en">English</option>
+              </select>
+              <span class="field__hint" data-i18n="opt_hint_lang">…</span>
+            </label>
 
-        <label class="field">
-          <span class="field__label" data-i18n="opt_field_branch">Branch</span>
-          <input
-            id="branch"
-            name="branch"
-            type="text"
-            placeholder="main"
-            value="main"
-            autocomplete="off"
-            required
-          />
-          <span class="field__hint" data-i18n="opt_hint_branch">…</span>
-        </label>
+            <label class="field">
+              <span class="field__label" data-i18n="opt_field_owner">Owner</span>
+              <input id="owner" name="owner" type="text" data-i18n-placeholder="opt_owner_placeholder" autocomplete="off" required />
+              <span class="field__hint" data-i18n="opt_hint_owner">…</span>
+            </label>
 
-        <label class="field">
-          <span class="field__label" data-i18n="opt_field_token">Personal Access Token</span>
-          <input
-            id="token"
-            name="token"
-            type="password"
-            data-i18n-placeholder="opt_token_placeholder"
-            autocomplete="off"
-            required
-          />
-          <span class="field__hint" data-i18n-html="opt_hint_token_html">…</span>
-        </label>
+            <label class="field">
+              <span class="field__label" data-i18n="opt_field_repo">Repository</span>
+              <input id="repo" name="repo" type="text" data-i18n-placeholder="opt_repo_placeholder" autocomplete="off" required />
+              <span class="field__hint" data-i18n="opt_hint_repo">…</span>
+            </label>
 
-        <div class="actions">
-          <button type="submit" class="btn btn--primary" data-i18n="btn_save">…</button>
-          <button type="button" class="btn" id="test" data-i18n="btn_test_connection">…</button>
-          <button type="button" class="btn" id="clear" data-i18n="btn_clear">…</button>
-          <span class="status" id="status"></span>
-        </div>
-      </form>
+            <label class="field">
+              <span class="field__label" data-i18n="opt_field_branch">Branch</span>
+              <input id="branch" name="branch" type="text" placeholder="main" value="main" autocomplete="off" required />
+              <span class="field__hint" data-i18n="opt_hint_branch">…</span>
+            </label>
 
-      <section class="test-result" id="testResult" hidden></section>
+            <label class="field">
+              <span class="field__label" data-i18n="opt_field_token">Personal Access Token</span>
+              <input id="token" name="token" type="password" data-i18n-placeholder="opt_token_placeholder" autocomplete="off" required />
+              <span class="field__hint" data-i18n-html="opt_hint_token_html">…</span>
+            </label>
 
-      <footer class="page__footer">
-        <button type="button" class="link" id="openOnboarding" data-i18n="opt_open_onboarding">…</button>
-      </footer>
-    </main>
+            <div class="actions">
+              <button type="submit" class="btn btn--primary" data-i18n="btn_save">…</button>
+              <button type="button" class="btn" id="test" data-i18n="btn_test_connection">…</button>
+              <button type="button" class="btn" id="clear" data-i18n="btn_clear">…</button>
+              <span class="status" id="status"></span>
+            </div>
+          </form>
+
+          <section class="test-result" id="testResult" hidden></section>
+        </section>
+
+        <!-- ─── Guide view ─── -->
+        <section class="view" data-view="guide">
+          <header class="view__header">
+            <h2 class="view__title" data-i18n="nav_guide">使用引导</h2>
+          </header>
+
+          <article class="guide-step">
+            <h3 data-i18n="ob_welcome_title">…</h3>
+            <p class="guide-step__lead" data-i18n="ob_welcome_lead">…</p>
+            <div class="guide-cards">
+              <div class="guide-card">
+                <div class="guide-card__icon" aria-hidden="true">📥</div>
+                <h4 data-i18n="ob_card1_title">…</h4>
+                <p data-i18n="ob_card1_text">…</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card__icon" aria-hidden="true">🔒</div>
+                <h4 data-i18n="ob_card2_title">…</h4>
+                <p data-i18n="ob_card2_text">…</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card__icon" aria-hidden="true">🌐</div>
+                <h4 data-i18n="ob_card3_title">…</h4>
+                <p data-i18n="ob_card3_text">…</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="guide-step">
+            <h3 data-i18n="ob_step2_title">…</h3>
+            <p class="guide-step__lead" data-i18n="ob_step2_lead">…</p>
+
+            <div class="guide-block">
+              <h4 data-i18n="ob_step2a_title">…</h4>
+              <p data-i18n="ob_step2a_text">…</p>
+              <a href="https://github.com/new" target="_blank" rel="noopener" class="btn" data-i18n="ob_step2a_link">…</a>
+            </div>
+
+            <div class="guide-block">
+              <h4 data-i18n="ob_step2b_title">…</h4>
+              <ol class="guide-list">
+                <li data-i18n="ob_step2b_step1">…</li>
+                <li data-i18n-html="ob_step2b_step2_html">…</li>
+                <li data-i18n-html="ob_step2b_step3_html">…</li>
+                <li data-i18n-html="ob_step2b_step4_html">…</li>
+                <li data-i18n-html="ob_step2b_step5_html">…</li>
+              </ol>
+              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" class="btn" data-i18n="ob_step2b_link">…</a>
+            </div>
+          </article>
+
+          <article class="guide-step">
+            <h3 data-i18n="guide_configure_title">填入配置</h3>
+            <p class="guide-step__lead" data-i18n="guide_configure_lead">…</p>
+            <ul class="guide-list">
+              <li><strong data-i18n="opt_field_owner">Owner</strong> — <span data-i18n="opt_hint_owner">…</span></li>
+              <li><strong data-i18n="opt_field_repo">Repository</strong> — <span data-i18n="opt_hint_repo">…</span></li>
+              <li><strong data-i18n="opt_field_branch">Branch</strong> — <span data-i18n="opt_hint_branch">…</span></li>
+              <li><strong data-i18n="opt_field_token">Personal Access Token</strong> — <span data-i18n-html="opt_hint_token_html">…</span></li>
+            </ul>
+            <a href="#/settings" class="btn btn--primary" data-i18n="guide_goto_settings">前往设置</a>
+          </article>
+
+          <article class="guide-step">
+            <h3 data-i18n="ob_step4_title">…</h3>
+            <p class="guide-step__lead" data-i18n="ob_step4_lead">…</p>
+            <ol class="guide-list">
+              <li data-i18n="ob_step4_step1">…</li>
+              <li data-i18n-html="ob_step4_step2_html">…</li>
+              <li data-i18n-html="ob_step4_step3_html">…</li>
+              <li data-i18n="ob_step4_step4">…</li>
+            </ol>
+            <div class="guide-tip" data-i18n="ob_pin_tip">…</div>
+          </article>
+        </section>
+
+        <!-- ─── Feedback view ─── -->
+        <section class="view" data-view="feedback">
+          <header class="view__header">
+            <h2 class="view__title" data-i18n="nav_feedback">使用反馈</h2>
+            <p class="view__subtitle" data-i18n="feedback_subtitle">…</p>
+          </header>
+
+          <div class="feedback-grid">
+            <a href="https://github.com/imshengli/Magpie/issues/new" target="_blank" rel="noopener" class="feedback-card">
+              <div class="feedback-card__icon" aria-hidden="true">🐛</div>
+              <h3 data-i18n="feedback_issue_title">…</h3>
+              <p data-i18n="feedback_issue_text">…</p>
+              <span class="feedback-card__cta" data-i18n="feedback_issue_cta">…</span>
+            </a>
+            <a href="https://github.com/imshengli/Magpie/discussions" target="_blank" rel="noopener" class="feedback-card">
+              <div class="feedback-card__icon" aria-hidden="true">💡</div>
+              <h3 data-i18n="feedback_discussion_title">…</h3>
+              <p data-i18n="feedback_discussion_text">…</p>
+              <span class="feedback-card__cta" data-i18n="feedback_discussion_cta">…</span>
+            </a>
+            <a href="mailto:shengli0218@gmail.com" class="feedback-card">
+              <div class="feedback-card__icon" aria-hidden="true">📮</div>
+              <h3 data-i18n="feedback_email_title">…</h3>
+              <p data-i18n="feedback_email_text">…</p>
+              <span class="feedback-card__cta" data-i18n="feedback_email_cta">…</span>
+            </a>
+          </div>
+        </section>
+
+      </main>
+    </div>
     <script type="module" src="./options.ts"></script>
   </body>
 </html>
