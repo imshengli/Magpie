@@ -132,6 +132,49 @@ ETIMEDOUT
 
 ---
 
+## Day 3（2026-05-08 晚）：popup 重做为 wizard（v0.4.0）
+
+Day 2 收尾后，0.3.0 在 GitHub 跑通了，本来想休息。但用户对 popup 的进度条不满意——细长一根绿条加一行小字，"任务跑了"和"任务完成"的视觉区分太弱，"撒花的爽感"完全没有。
+
+### 起点：进度条 → 点状 stepper + 撒花
+
+第一版重做用了 4 个圆点（提取 / 翻译 / 上传 / 提交），点之间用细线连接，状态分四档：pending（灰）/ active（脉冲绿）/ done（打勾）/ error（红 ×）。后端 9 个 ProgressStage 折叠到 4 个点。提交成功时用纯 CSS 撒下 32 颗彩色粒子（不引外部依赖）。
+
+写完后用户提了新想法："去掉进度条上方两个按钮"。这才意识到 stepper 只是表层，真正可以变的是整个交互形态。
+
+### 收口为 wizard：3 步 + 每步只显当前内容
+
+经过两轮讨论确定：
+- **步骤数**：4 步压缩成 3 步（**提取 → 上传 → 结果**），翻译/解析路径/创建 commit/推送 ref 全部归入"上传"
+- **交互模型**：每步一张独立卡片，**只显示当前步骤的内容和按钮**，stepper 当导航
+- **按钮节奏**：用户只点 2 次（开始提取、保存到 GitHub），剩余的翻译/上传/提交一气呵成自动跑
+- **错误恢复**：每步 error 子状态显示 [ 重试 ]
+- **完成态**：第 3 步显示 commit 链接 + [ 再抓一篇 ]，撒花 32 颗
+
+实现上，每个 panel 内部有 4 个子状态（pending / active / done / error），同时只显示一个；状态机在 popup.ts 中由 `runExtract()` / `runSave()` / `resetWizard()` 三个函数驱动。
+
+### 三个 UX 微优化
+
+收尾阶段连续做了三个细节优化：
+
+**齿轮图标移到右上角**：底部的"设置"链接移到 header 右上角，inline SVG 齿轮（18×18），默认 60% 透明，hover 旋转 60°、不加背景色（更轻）。`title` 属性走 i18n，浏览器原生 tooltip 显示文案。
+
+**Sticky 操作按钮**：当前 panel 成为滚动容器（`flex: 0 1 auto + max-height + overflow-y: auto`），`.panel__action` 用 `position: sticky; bottom: 0`。CSS 套路是用 `margin: 0 -16px + padding: 0 16px` 抵消 popup 的水平 padding，让按钮区背景横跨全宽。内容少时容器自然小不留白，内容多时按钮稳稳吸底。
+
+**"页面未响应"错误恢复**：原本用户遇到 `err_no_response`（content script 还没加载）只能点"重试"——但重试还是失败。改成检测到这个错误时，按钮文案变 [ 刷新页面 ]，点击 `chrome.tabs.reload(activeTabId) + window.close()`，错误提示也变得更友好。`activeTab` 权限就够，不需要加 `tabs`。
+
+### v0.4.0 发版
+
+`npm version 0.4.0 --no-git-tag-version` → `chore(release): 0.4.0` → `git tag v0.4.0` → push commit + tag。GitHub Actions 自动跑 release workflow（typecheck / test / build / zip / 创建 release）。
+
+**Day 3 沉淀的几条**：
+- UI 重构有"层层加码"的节奏：进度条 → stepper → wizard。每一层都是用户用过上一层之后才能提出的下一步要求，不要试图一次到位
+- sticky 元素 + 负 margin 抵消父 padding，是 popup 这种"边缘到边缘"按钮区的标准 CSS 套路
+- 错误恢复的"按钮文案 + 行为"应当根据错误类型分流——"重试"按钮在 100% 重试还是失败的场景下是用户体验的刺
+- 三类按钮反馈中，**透明度过渡 > 旋转 > 背景色变化**（用户确认了这个偏好）
+
+---
+
 ## 4. 关键设计决策（与权衡）
 
 | 决策 | 替代方案 | 为什么选这个 |
