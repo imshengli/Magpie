@@ -17,7 +17,7 @@
 | 6 | 正经图标（128/48/16） | 🔴 必须 | 1-2 h | ⏳ TODO |
 | 7 | 首次使用引导（onboarding 页） | 🟡 建议 | 半天 | ⏳ TODO |
 | 8 | i18n 中英双语（chrome.i18n） | 🟡 建议 | 1 天 | ⏳ TODO |
-| 9 | README 升级 + Demo GIF | 🟡 建议 | 2 h | ⏳ TODO |
+| 9 | README 升级（GIF 待补） | 🟡 建议 | 2 h | ✅ DONE (2026-05-08, GIF 推迟) |
 | 10 | Chrome Web Store 5 张截图 + 文案 | 🔴 必须 | 半天 | ⏳ TODO |
 | 11 | 提交 Chrome Web Store 审核 | 🔴 必须 | 半天 + 3-7 天等待 | ⏳ TODO |
 | 12 | 简单 Landing page（GitHub Pages） | 🟢 锦上 | 半天 | ⏳ TODO |
