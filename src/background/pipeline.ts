@@ -21,6 +21,7 @@ import { isConfigured } from '../types/settings';
 import { GitHubClient, describeGitHubError } from '../lib/github/client';
 import { resolveAvailablePath } from '../lib/github/conflict';
 import { commitFiles, type FileToCommit } from '../lib/github/git-data';
+import { t } from '../lib/i18n';
 
 const FETCH_CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 15_000;
@@ -42,15 +43,15 @@ function reportProgress(stage: ProgressStage, current?: number, total?: number):
 
 export async function captureActiveTab(): Promise<CaptureResponse> {
   const tab = await getActiveTab();
-  if (!tab?.id) return { ok: false, error: '没有可访问的当前标签页' };
+  if (!tab?.id) return { ok: false, error: t('err_no_active_tab') };
   if (!isInjectable(tab.url)) {
-    return { ok: false, error: `不支持在该页面运行：${tab.url ?? '未知 URL'}` };
+    return { ok: false, error: t('err_not_injectable', [tab.url ?? '?']) };
   }
 
   reportProgress('extracting');
   const extractResponse = await sendExtract(tab.id);
   if (!extractResponse) {
-    return { ok: false, error: '页面未响应（content script 可能未加载，刷新页面后重试）' };
+    return { ok: false, error: t('err_no_response') };
   }
   if (!extractResponse.ok) return extractResponse;
 
@@ -61,7 +62,7 @@ export async function captureActiveTab(): Promise<CaptureResponse> {
     return { ok: true, data: article };
   } catch (err) {
     console.error('[Magpie] processArticle failed:', err);
-    return { ok: false, error: `处理失败：${describeError(err)}` };
+    return { ok: false, error: t('err_process_failed', [describeError(err)]) };
   }
 }
 
@@ -69,10 +70,10 @@ export async function saveLastCapture(
   tags: string[],
   slugTitle?: string,
 ): Promise<SaveResponse> {
-  if (!lastCapture) return { ok: false, error: '请先点击"提取并转换"再保存' };
+  if (!lastCapture) return { ok: false, error: t('err_capture_first') };
   const settings = await getSettings();
   if (!isConfigured(settings)) {
-    return { ok: false, error: '请先在设置页配置 GitHub 仓库与 Token' };
+    return { ok: false, error: t('err_configure_first') };
   }
 
   const { article, images } = lastCapture;
@@ -110,7 +111,7 @@ export async function saveLastCapture(
     };
   } catch (err) {
     console.error('[Magpie] saveLastCapture failed:', err);
-    return { ok: false, error: `保存失败：${describeGitHubError(err)}` };
+    return { ok: false, error: t('err_save_failed', [describeGitHubError(err)]) };
   }
 }
 

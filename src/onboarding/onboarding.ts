@@ -1,6 +1,9 @@
 import { getSettings, saveSettings } from '../lib/storage/settings';
 import { type Settings } from '../types/settings';
 import { testConnection, type ConnectionResult } from '../lib/github/test-connection';
+import { applyI18n, t } from '../lib/i18n';
+
+applyI18n();
 
 const TOTAL_STEPS = 4;
 let current = 1;
@@ -35,12 +38,12 @@ function fillForm(s: Settings): void {
 }
 
 function validate(s: Settings): string | null {
-  if (!s.owner) return 'Owner 不能为空';
-  if (!s.repo) return 'Repository 不能为空';
-  if (!s.branch) return 'Branch 不能为空';
-  if (!s.token) return 'Token 不能为空';
-  if (!/^[\w.-]+$/.test(s.owner)) return 'Owner 含非法字符';
-  if (!/^[\w.-]+$/.test(s.repo)) return 'Repo 含非法字符';
+  if (!s.owner) return t('validate_owner_required');
+  if (!s.repo) return t('validate_repo_required');
+  if (!s.branch) return t('validate_branch_required');
+  if (!s.token) return t('validate_token_required');
+  if (!/^[\w.-]+$/.test(s.owner)) return t('validate_owner_invalid');
+  if (!/^[\w.-]+$/.test(s.repo)) return t('validate_repo_invalid');
   return null;
 }
 
@@ -61,24 +64,24 @@ function renderTest(result: ConnectionResult): void {
   testResult.hidden = false;
   if (!result.ok) {
     testResult.className = 'ob__test-detail ob__test-detail--err';
-    testResult.textContent = result.error ?? '未知错误';
-    testStatus.textContent = '✗ 失败';
+    testResult.textContent = result.error ?? '';
+    testStatus.textContent = '✗';
     testStatus.className = 'ob__test-status ob__test-status--err';
     saveAndContinueBtn.disabled = true;
     return;
   }
   testResult.className = 'ob__test-detail';
   const branchLine = result.branchExists
-    ? `${escapeHtml(result.configuredBranch ?? '')} 存在 ✓`
-    : `${escapeHtml(result.configuredBranch ?? '')} 不存在 ✗（保存时会失败）`;
+    ? `${escapeHtml(result.configuredBranch ?? '')} ${t('opt_test_branch_exists')}`
+    : `${escapeHtml(result.configuredBranch ?? '')} ${t('opt_test_branch_missing')}`;
   testResult.innerHTML = `
-    <div class="ob__test-row"><span class="ob__test-key">用户</span><span class="ob__test-value">${escapeHtml(result.user ?? '')}</span></div>
-    <div class="ob__test-row"><span class="ob__test-key">仓库</span><span class="ob__test-value">${escapeHtml(result.repoFullName ?? '')}${result.isPrivate ? ' (private)' : ''}</span></div>
-    <div class="ob__test-row"><span class="ob__test-key">默认分支</span><span class="ob__test-value">${escapeHtml(result.defaultBranch ?? '')}</span></div>
-    <div class="ob__test-row"><span class="ob__test-key">目标分支</span><span class="ob__test-value">${branchLine}</span></div>
-    <div class="ob__test-row"><span class="ob__test-key">写权限</span><span class="ob__test-value">${result.canPush ? '可写 ✓' : '仅可读，无写权限 ✗'}</span></div>
+    <div class="ob__test-row"><span class="ob__test-key">${t('opt_test_user')}</span><span class="ob__test-value">${escapeHtml(result.user ?? '')}</span></div>
+    <div class="ob__test-row"><span class="ob__test-key">${t('opt_test_repo')}</span><span class="ob__test-value">${escapeHtml(result.repoFullName ?? '')}${result.isPrivate ? ' (private)' : ''}</span></div>
+    <div class="ob__test-row"><span class="ob__test-key">${t('opt_test_default_branch')}</span><span class="ob__test-value">${escapeHtml(result.defaultBranch ?? '')}</span></div>
+    <div class="ob__test-row"><span class="ob__test-key">${t('opt_test_target_branch')}</span><span class="ob__test-value">${branchLine}</span></div>
+    <div class="ob__test-row"><span class="ob__test-key">${t('opt_test_write')}</span><span class="ob__test-value">${result.canPush ? t('opt_test_writable') : t('opt_test_readonly')}</span></div>
   `;
-  testStatus.textContent = '✓ 已连接';
+  testStatus.textContent = '✓';
   testStatus.className = 'ob__test-status ob__test-status--ok';
   saveAndContinueBtn.disabled = !(result.branchExists && result.canPush);
 }
@@ -110,8 +113,7 @@ testBtn.addEventListener('click', async () => {
     return;
   }
   testBtn.disabled = true;
-  const original = testBtn.textContent;
-  testBtn.textContent = '测试中…';
+  testBtn.textContent = t('btn_testing');
   testStatus.textContent = '';
   testResult.hidden = true;
   try {
@@ -119,7 +121,7 @@ testBtn.addEventListener('click', async () => {
     renderTest(lastTestResult);
   } finally {
     testBtn.disabled = false;
-    testBtn.textContent = original;
+    testBtn.textContent = t('btn_test_connection');
   }
 });
 
@@ -134,5 +136,4 @@ finishBtn.addEventListener('click', () => {
   window.close();
 });
 
-// On open, prefill form if user already has settings (e.g., revisiting).
 void getSettings().then(fillForm);

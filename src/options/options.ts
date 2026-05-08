@@ -1,6 +1,9 @@
 import { getSettings, saveSettings, clearSettings } from '../lib/storage/settings';
 import { EMPTY_SETTINGS, type Settings } from '../types/settings';
 import { testConnection, type ConnectionResult } from '../lib/github/test-connection';
+import { applyI18n, t } from '../lib/i18n';
+
+applyI18n();
 
 const form = document.getElementById('form') as HTMLFormElement;
 const clearBtn = document.getElementById('clear') as HTMLButtonElement;
@@ -42,12 +45,12 @@ function flash(message: string, kind: 'ok' | 'err'): void {
 }
 
 function validate(s: Settings): string | null {
-  if (!s.owner) return 'Owner 不能为空';
-  if (!s.repo) return 'Repository 不能为空';
-  if (!s.branch) return 'Branch 不能为空';
-  if (!s.token) return 'Token 不能为空';
-  if (!/^[\w.-]+$/.test(s.owner)) return 'Owner 含非法字符';
-  if (!/^[\w.-]+$/.test(s.repo)) return 'Repo 含非法字符';
+  if (!s.owner) return t('validate_owner_required');
+  if (!s.repo) return t('validate_repo_required');
+  if (!s.branch) return t('validate_branch_required');
+  if (!s.token) return t('validate_token_required');
+  if (!/^[\w.-]+$/.test(s.owner)) return t('validate_owner_invalid');
+  if (!/^[\w.-]+$/.test(s.repo)) return t('validate_repo_invalid');
   return null;
 }
 
@@ -55,23 +58,23 @@ function renderTest(result: ConnectionResult): void {
   testResultEl.hidden = false;
   if (!result.ok) {
     testResultEl.className = 'test-result test-result--err';
-    testResultEl.textContent = `✗ 连接失败：${result.error ?? '未知错误'}`;
+    testResultEl.textContent = t('opt_test_fail', [result.error ?? '']);
     return;
   }
   testResultEl.className = 'test-result test-result--ok';
   const branchLine = result.branchExists
-    ? `${result.configuredBranch} <span class="test-result__value">存在 ✓</span>`
-    : `${result.configuredBranch} <span class="test-result__warn">不存在 ✗（保存时会失败）</span>`;
+    ? `${escapeHtml(result.configuredBranch ?? '')} <span class="test-result__value">${t('opt_test_branch_exists')}</span>`
+    : `${escapeHtml(result.configuredBranch ?? '')} <span class="test-result__warn">${t('opt_test_branch_missing')}</span>`;
   const writeLine = result.canPush
-    ? '可写 ✓'
-    : '<span class="test-result__warn">仅可读，无写权限</span>';
+    ? t('opt_test_writable')
+    : `<span class="test-result__warn">${t('opt_test_readonly')}</span>`;
   testResultEl.innerHTML = `
-    <div><strong>✓ 连接成功</strong></div>
-    <div class="test-result__row"><span class="test-result__key">用户</span><span class="test-result__value">${escapeHtml(result.user ?? '')}</span></div>
-    <div class="test-result__row"><span class="test-result__key">仓库</span><span class="test-result__value">${escapeHtml(result.repoFullName ?? '')}${result.isPrivate ? ' (private)' : ''}</span></div>
-    <div class="test-result__row"><span class="test-result__key">默认分支</span><span class="test-result__value">${escapeHtml(result.defaultBranch ?? '')}</span></div>
-    <div class="test-result__row"><span class="test-result__key">目标分支</span><span>${branchLine}</span></div>
-    <div class="test-result__row"><span class="test-result__key">写权限</span><span>${writeLine}</span></div>
+    <div><strong>${t('opt_test_ok')}</strong></div>
+    <div class="test-result__row"><span class="test-result__key">${t('opt_test_user')}</span><span class="test-result__value">${escapeHtml(result.user ?? '')}</span></div>
+    <div class="test-result__row"><span class="test-result__key">${t('opt_test_repo')}</span><span class="test-result__value">${escapeHtml(result.repoFullName ?? '')}${result.isPrivate ? ' (private)' : ''}</span></div>
+    <div class="test-result__row"><span class="test-result__key">${t('opt_test_default_branch')}</span><span class="test-result__value">${escapeHtml(result.defaultBranch ?? '')}</span></div>
+    <div class="test-result__row"><span class="test-result__key">${t('opt_test_target_branch')}</span><span>${branchLine}</span></div>
+    <div class="test-result__row"><span class="test-result__key">${t('opt_test_write')}</span><span>${writeLine}</span></div>
   `;
 }
 
@@ -97,14 +100,14 @@ form.addEventListener('submit', async (event) => {
   const err = validate(next);
   if (err) { flash(err, 'err'); return; }
   await saveSettings(next);
-  flash('已保存', 'ok');
+  flash(t('btn_saved'), 'ok');
 });
 
 clearBtn.addEventListener('click', async () => {
   await clearSettings();
   fillForm(EMPTY_SETTINGS);
   testResultEl.hidden = true;
-  flash('已清空', 'ok');
+  flash(t('btn_cleared'), 'ok');
 });
 
 testBtn.addEventListener('click', async () => {
@@ -112,17 +115,16 @@ testBtn.addEventListener('click', async () => {
   const err = validate(next);
   if (err) { flash(err, 'err'); return; }
   testBtn.disabled = true;
-  const original = testBtn.textContent;
-  testBtn.textContent = '测试中…';
+  testBtn.textContent = t('btn_testing');
   testResultEl.hidden = false;
   testResultEl.className = 'test-result';
-  testResultEl.textContent = '正在连接 GitHub…';
+  testResultEl.textContent = t('opt_test_connecting');
   try {
     const result = await testConnection(next);
     renderTest(result);
   } finally {
     testBtn.disabled = false;
-    testBtn.textContent = original;
+    testBtn.textContent = t('btn_test_connection');
   }
 });
 

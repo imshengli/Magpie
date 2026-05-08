@@ -12,16 +12,12 @@
       </header>
 
       <section class="popup__config" id="config">
-        <span class="popup__config-label">Loading…</span>
+        <span class="popup__config-label">…</span>
       </section>
 
       <section class="popup__action popup__action--row">
-        <button type="button" class="btn" id="capture">
-          提取并转换
-        </button>
-        <button type="button" class="btn btn--primary" id="save" disabled>
-          保存到 GitHub
-        </button>
+        <button type="button" class="btn" id="capture" data-i18n="pop_capture_btn">…</button>
+        <button type="button" class="btn btn--primary" id="save" data-i18n="pop_save_btn" disabled>…</button>
       </section>
 
       <section class="popup__progress" id="progress" hidden>
@@ -32,23 +28,26 @@
       <section class="popup__result" id="result" hidden></section>
 
       <section class="popup__tags" id="tagsSection" hidden>
-        <div class="popup__tags-label">标签 <span class="popup__tags-hint">(可编辑)</span></div>
+        <div class="popup__tags-label">
+          <span data-i18n="pop_tags_label">…</span>
+          <span class="popup__tags-hint" data-i18n="pop_tags_hint">…</span>
+        </div>
         <div class="popup__tags-list" id="tagsList"></div>
-        <input type="text" class="popup__tag-input" id="tagInput" placeholder="输入标签，回车添加" />
+        <input type="text" class="popup__tag-input" id="tagInput" data-i18n-placeholder="pop_tag_input_placeholder" />
       </section>
 
       <section class="popup__save" id="saveResult" hidden></section>
 
       <section class="popup__preview" id="previewWrap" hidden>
         <div class="popup__preview-bar">
-          <span>Markdown 预览</span>
-          <button type="button" class="link" id="copy">复制全文</button>
+          <span data-i18n="pop_preview_label">…</span>
+          <button type="button" class="link" id="copy" data-i18n="pop_copy_full">…</button>
         </div>
         <pre class="popup__preview-body" id="preview"></pre>
       </section>
 
       <footer class="popup__footer">
-        <button type="button" class="link" id="openOptions">设置 →</button>
+        <button type="button" class="link" id="openOptions" data-i18n="pop_settings_link">…</button>
       </footer>
     </main>
     <script type="module" src="./popup.ts"></script>

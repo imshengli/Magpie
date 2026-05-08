@@ -5,6 +5,7 @@ import {
   isTranslatorAvailable,
   translateChineseToEnglish,
 } from '../lib/slug/translate';
+import { applyI18n, t } from '../lib/i18n';
 import type {
   CaptureResponse,
   CapturedArticle,
@@ -13,6 +14,8 @@ import type {
   SaveResponse,
   SaveResult,
 } from '../lib/messaging/types';
+
+applyI18n();
 
 const configEl = document.getElementById('config') as HTMLElement;
 const captureBtn = document.getElementById('capture') as HTMLButtonElement;
@@ -33,22 +36,18 @@ const openOptionsBtn = document.getElementById('openOptions') as HTMLButtonEleme
 let lastSettings: Settings | null = null;
 let lastArticle: CapturedArticle | null = null;
 let currentTags: string[] = [];
-// Guard against stale PROGRESS events arriving after a task completes.
-// chrome.runtime.sendMessage broadcasts and sendResponse callbacks are not
-// guaranteed to be ordered, so a final PROGRESS may land after the success
-// response and re-show the progress bar otherwise.
 let operationInFlight = false;
 
 const STAGE_LABEL: Record<ProgressStage, string> = {
-  extracting: '提取页面内容',
-  fetching_images: '下载图片',
-  converting: '转换 Markdown',
-  translating: '翻译标题（首次会下载模型）',
-  resolving_path: '检查路径冲突',
-  uploading_blobs: '上传文件到 GitHub',
-  creating_tree: '创建目录树',
-  creating_commit: '创建 commit',
-  updating_ref: '推送分支',
+  extracting: t('prog_extracting'),
+  fetching_images: t('prog_fetching_images'),
+  converting: t('prog_converting'),
+  translating: t('prog_translating'),
+  resolving_path: t('prog_resolving_path'),
+  uploading_blobs: t('prog_uploading_blobs'),
+  creating_tree: t('prog_creating_tree'),
+  creating_commit: t('prog_creating_commit'),
+  updating_ref: t('prog_updating_ref'),
 };
 
 function updateSaveButton(): void {
@@ -81,14 +80,14 @@ function renderConfig(s: Settings): void {
   if (isConfigured(s)) {
     configEl.className = 'popup__config popup__config--ok';
     configEl.innerHTML = `
-      <span class="popup__config-label">目标仓库</span>
+      <span class="popup__config-label">${t('pop_target_repo')}</span>
       <span class="popup__config-value">${escapeHtml(`${s.owner}/${s.repo} @ ${s.branch}`)}</span>
     `;
   } else {
     configEl.className = 'popup__config popup__config--warn';
     configEl.innerHTML = `
-      <span class="popup__config-label">尚未配置</span>
-      <span class="popup__config-value">提取功能可用，但保存到 GitHub 需要先配置</span>
+      <span class="popup__config-label">${t('pop_not_configured')}</span>
+      <span class="popup__config-value">${t('pop_not_configured_hint')}</span>
     `;
   }
   updateSaveButton();
@@ -119,7 +118,7 @@ function renderResult(response: CaptureResponse): void {
 
 function renderTags(): void {
   if (currentTags.length === 0) {
-    tagsList.innerHTML = '<span class="popup__tags-empty">暂无标签 — 在下方输入框添加</span>';
+    tagsList.innerHTML = `<span class="popup__tags-empty">${t('pop_tags_empty')}</span>`;
     return;
   }
   tagsList.innerHTML = currentTags
@@ -127,7 +126,7 @@ function renderTags(): void {
       (tag, i) => `
       <span class="popup__chip">
         ${escapeHtml(tag)}
-        <button class="popup__chip-remove" data-idx="${i}" title="删除">×</button>
+        <button class="popup__chip-remove" data-idx="${i}">×</button>
       </span>
     `,
     )
@@ -158,8 +157,7 @@ function renderPreview(): void {
   if (!lastArticle) return;
   const yamlTags = currentTags.length === 0
     ? '[]'
-    : `[${currentTags.map((t) => JSON.stringify(t)).join(', ')}]`;
-  // Replace the tags line in cached frontmatter so preview reflects edits.
+    : `[${currentTags.map((tag) => JSON.stringify(tag)).join(', ')}]`;
   const updatedFrontmatter = lastArticle.frontmatter.replace(
     /^tags: .*$/m,
     `tags: ${yamlTags}`,
@@ -171,15 +169,17 @@ function renderPreview(): void {
 function formatArticle(a: CapturedArticle): string {
   const stats = a.imageStats;
   const imgSummary = stats.total === 0
-    ? '0 张'
-    : `${stats.succeeded}/${stats.total} 成功${stats.failed > 0 ? `（${stats.failed} 失败）` : ''}`;
+    ? t('unit_images_zero')
+    : stats.failed > 0
+      ? t('unit_images_summary_with_failed', [String(stats.succeeded), String(stats.total), String(stats.failed)])
+      : t('unit_images_summary', [String(stats.succeeded), String(stats.total)]);
   const rows: Array<[string, string]> = [
-    ['标题', escapeHtml(a.title)],
-    ['作者', escapeHtml(a.byline ?? '—')],
-    ['正文长度', `${a.textLength} 字符`],
-    ['Markdown', `${a.markdown.length} 字符`],
-    ['图片', imgSummary],
-    ['语言', escapeHtml(a.lang ?? '—')],
+    [t('row_title'), escapeHtml(a.title)],
+    [t('row_author'), escapeHtml(a.byline ?? '—')],
+    [t('row_text_length'), t('unit_chars', [String(a.textLength)])],
+    [t('row_markdown_length'), t('unit_chars', [String(a.markdown.length)])],
+    [t('row_images'), imgSummary],
+    [t('row_lang'), escapeHtml(a.lang ?? '—')],
   ];
   return rows
     .map(
@@ -207,17 +207,17 @@ function renderSave(response: SaveResponse): void {
 function formatSave(r: SaveResult): string {
   const shortSha = r.commitSha.slice(0, 7);
   return `
-    <div class="popup__save-title">✓ 已提交到 GitHub</div>
+    <div class="popup__save-title">${t('pop_save_success')}</div>
     <div class="popup__save-row">
-      <span class="popup__save-key">目录</span>
+      <span class="popup__save-key">${t('pop_save_dir')}</span>
       <span class="popup__save-value">${escapeHtml(r.folderPath)}</span>
     </div>
     <div class="popup__save-row">
-      <span class="popup__save-key">文件数</span>
-      <span class="popup__save-value">${r.filesCommitted}（含 ${r.imagesIncluded} 张图）</span>
+      <span class="popup__save-key">${t('pop_save_files')}</span>
+      <span class="popup__save-value">${t('unit_files_with_images', [String(r.filesCommitted), String(r.imagesIncluded)])}</span>
     </div>
     <div class="popup__save-row">
-      <span class="popup__save-key">Commit</span>
+      <span class="popup__save-key">${t('pop_save_commit')}</span>
       <a class="popup__save-link" href="${escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener">${escapeHtml(shortSha)} →</a>
     </div>
   `;
@@ -248,7 +248,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 
 captureBtn.addEventListener('click', async () => {
   captureBtn.disabled = true;
-  captureBtn.textContent = '提取中…';
+  captureBtn.textContent = t('pop_capturing');
   resultEl.hidden = true;
   previewWrap.hidden = true;
   tagsSection.hidden = true;
@@ -264,7 +264,7 @@ captureBtn.addEventListener('click', async () => {
     operationInFlight = false;
     hideProgress();
     captureBtn.disabled = false;
-    captureBtn.textContent = '提取并转换';
+    captureBtn.textContent = t('pop_capture_btn');
   }
 });
 
@@ -279,8 +279,7 @@ async function maybeTranslateTitle(title: string): Promise<string | undefined> {
 saveBtn.addEventListener('click', async () => {
   if (!lastArticle) return;
   saveBtn.disabled = true;
-  const original = saveBtn.textContent;
-  saveBtn.textContent = '保存中…';
+  saveBtn.textContent = t('pop_saving');
   saveResultEl.hidden = true;
   operationInFlight = true;
   try {
@@ -297,7 +296,7 @@ saveBtn.addEventListener('click', async () => {
   } finally {
     operationInFlight = false;
     hideProgress();
-    saveBtn.textContent = original;
+    saveBtn.textContent = t('pop_save_btn');
     updateSaveButton();
   }
 });
@@ -314,7 +313,7 @@ copyBtn.addEventListener('click', async () => {
   if (!lastArticle) return;
   const yamlTags = currentTags.length === 0
     ? '[]'
-    : `[${currentTags.map((t) => JSON.stringify(t)).join(', ')}]`;
+    : `[${currentTags.map((tag) => JSON.stringify(tag)).join(', ')}]`;
   const updatedFrontmatter = lastArticle.frontmatter.replace(
     /^tags: .*$/m,
     `tags: ${yamlTags}`,
@@ -322,7 +321,7 @@ copyBtn.addEventListener('click', async () => {
   const fullDocument = `${updatedFrontmatter}\n\n${lastArticle.markdown}\n`;
   await navigator.clipboard.writeText(fullDocument);
   const original = copyBtn.textContent;
-  copyBtn.textContent = '已复制 ✓';
+  copyBtn.textContent = t('pop_copied');
   window.setTimeout(() => { copyBtn.textContent = original; }, 1500);
 });
 

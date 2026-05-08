@@ -3,9 +3,10 @@ import pkg from '../package.json' with { type: 'json' };
 
 export default defineManifest({
   manifest_version: 3,
-  name: 'Magpie',
+  name: '__MSG_app_name__',
   version: pkg.version,
-  description: pkg.description,
+  description: '__MSG_app_desc__',
+  default_locale: 'en',
   minimum_chrome_version: '109',
   icons: {
     16: 'icons/icon-16.png',
@@ -14,7 +15,7 @@ export default defineManifest({
   },
   action: {
     default_popup: 'src/popup/popup.html',
-    default_title: 'Magpie · 收藏到 GitHub 知识库',
+    default_title: '__MSG_app_action_title__',
     default_icon: {
       16: 'icons/icon-16.png',
       48: 'icons/icon-48.png',
