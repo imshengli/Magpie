@@ -8,48 +8,120 @@
   <body>
     <main class="popup">
       <header class="popup__header">
-        <img src="/icons/icon-128.png" class="popup__logo" alt="Magpie logo" width="30" height="30" />
-        <h1 class="popup__title">Magpie</h1>
+        <div class="popup__brand">
+          <img src="/icons/icon-128.png" class="popup__logo" alt="Magpie logo" width="30" height="30" />
+          <h1 class="popup__title">Magpie</h1>
+        </div>
+        <button type="button" class="icon-btn" id="openOptions">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
       </header>
 
       <section class="popup__config" id="config">
         <span class="popup__config-label">…</span>
       </section>
 
-      <section class="popup__action popup__action--row">
-        <button type="button" class="btn" id="capture" data-i18n="pop_capture_btn">…</button>
-        <button type="button" class="btn btn--primary" id="save" data-i18n="pop_save_btn" disabled>…</button>
+      <section class="popup__stepper" id="stepper">
+        <ol class="stepper" id="stepperList">
+          <li class="stepper__step" data-step="extract">
+            <span class="stepper__dot"><span class="stepper__check">✓</span></span>
+            <span class="stepper__label" data-i18n="step_extract">…</span>
+          </li>
+          <li class="stepper__step" data-step="upload">
+            <span class="stepper__dot"><span class="stepper__check">✓</span></span>
+            <span class="stepper__label" data-i18n="step_upload">…</span>
+          </li>
+          <li class="stepper__step" data-step="result">
+            <span class="stepper__dot"><span class="stepper__check">✓</span></span>
+            <span class="stepper__label" data-i18n="step_result">…</span>
+          </li>
+        </ol>
       </section>
 
-      <section class="popup__progress" id="progress" hidden>
-        <div class="popup__progress-text" id="progressText">…</div>
-        <div class="popup__progress-bar"><div class="popup__progress-fill" id="progressFill"></div></div>
-      </section>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-      <section class="popup__result" id="result" hidden></section>
+      <!-- ─── Step 1: Extract ─────────────────────────────────────────── -->
+      <section class="panel" data-panel="extract">
 
-      <section class="popup__tags" id="tagsSection" hidden>
-        <div class="popup__tags-label">
-          <span data-i18n="pop_tags_label">…</span>
-          <span class="popup__tags-hint" data-i18n="pop_tags_hint">…</span>
+        <div class="panel__state" data-state="pending">
+          <p class="panel__hint" data-i18n="panel_extract_pending">…</p>
+          <div class="panel__action">
+            <button type="button" class="btn btn--primary" id="startExtract" data-i18n="btn_start_extract">…</button>
+          </div>
         </div>
-        <div class="popup__tags-list" id="tagsList"></div>
-        <input type="text" class="popup__tag-input" id="tagInput" data-i18n-placeholder="pop_tag_input_placeholder" />
-      </section>
 
-      <section class="popup__save" id="saveResult" hidden></section>
-
-      <section class="popup__preview" id="previewWrap" hidden>
-        <div class="popup__preview-bar">
-          <span data-i18n="pop_preview_label">…</span>
-          <button type="button" class="link" id="copy" data-i18n="pop_copy_full">…</button>
+        <div class="panel__state" data-state="active">
+          <div class="panel__progress">
+            <span class="panel__spinner" aria-hidden="true"></span>
+            <span class="panel__progress-text" id="extractProgressText">…</span>
+          </div>
         </div>
-        <pre class="popup__preview-body" id="preview"></pre>
+
+        <div class="panel__state" data-state="done">
+          <div class="popup__result popup__result--ok" id="result"></div>
+          <div class="popup__tags">
+            <div class="popup__tags-label">
+              <span data-i18n="pop_tags_label">…</span>
+              <span class="popup__tags-hint" data-i18n="pop_tags_hint">…</span>
+            </div>
+            <div class="popup__tags-list" id="tagsList"></div>
+            <input type="text" class="popup__tag-input" id="tagInput" data-i18n-placeholder="pop_tag_input_placeholder" />
+          </div>
+          <div class="popup__preview">
+            <div class="popup__preview-bar">
+              <span data-i18n="pop_preview_label">…</span>
+              <button type="button" class="link" id="copy" data-i18n="pop_copy_full">…</button>
+            </div>
+            <pre class="popup__preview-body" id="preview"></pre>
+          </div>
+          <div class="panel__action">
+            <button type="button" class="btn btn--primary" id="goSave" data-i18n="btn_save_to_github">…</button>
+          </div>
+        </div>
+
+        <div class="panel__state" data-state="error">
+          <div class="popup__result popup__result--err" id="extractError"></div>
+          <div class="panel__action">
+            <button type="button" class="btn" id="retryExtract" data-i18n="btn_retry">…</button>
+          </div>
+        </div>
+
       </section>
 
-      <footer class="popup__footer">
-        <button type="button" class="link" id="openOptions" data-i18n="pop_settings_link">…</button>
-      </footer>
+      <!-- ─── Step 2: Upload (translate + resolve + upload + commit + ref) ─── -->
+      <section class="panel" data-panel="upload">
+
+        <div class="panel__state" data-state="active">
+          <div class="panel__progress">
+            <span class="panel__spinner" aria-hidden="true"></span>
+            <span class="panel__progress-text" id="uploadProgressText">…</span>
+          </div>
+        </div>
+
+        <div class="panel__state" data-state="error">
+          <div class="popup__result popup__result--err" id="uploadError"></div>
+          <div class="panel__action">
+            <button type="button" class="btn" id="retryUpload" data-i18n="btn_retry">…</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ─── Step 3: Result ──────────────────────────────────────────── -->
+      <section class="panel" data-panel="result">
+
+        <div class="panel__state" data-state="done">
+          <div class="popup__save popup__save--ok" id="saveResult"></div>
+          <div class="panel__action">
+            <button type="button" class="btn" id="captureAnother" data-i18n="btn_capture_another">…</button>
+          </div>
+        </div>
+
+      </section>
+
     </main>
     <script type="module" src="./popup.ts"></script>
   </body>

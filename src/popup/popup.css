@@ -32,12 +32,24 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* Chrome popup hard cap is 600px; cap a bit lower so the panel can scroll
+     internally and the sticky action bar stays visible. */
+  max-height: 590px;
 }
 
 .popup__header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
+}
+
+.popup__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .popup__logo {
@@ -50,7 +62,34 @@ body {
   font-weight: 600;
 }
 
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.4s ease;
+}
+
+.icon-btn:hover {
+  opacity: 1;
+  transform: rotate(60deg);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid #4caf50;
+  outline-offset: 2px;
+}
+
 .popup__config {
+  flex-shrink: 0;
   font-size: 12px;
   padding: 10px 12px;
   border-radius: 6px;
@@ -80,48 +119,293 @@ body {
   word-break: break-all;
 }
 
-.popup__action {
+/* ==========================================================================
+   Wizard panels — only the current step's panel is visible at a time
+   ========================================================================== */
+
+.panel {
+  display: none;
+  animation: panel-fade 0.2s ease-out;
+}
+
+/* The current panel becomes the scroll container so the sticky action bar
+   pins to the popup's bottom edge instead of going off-screen.
+   flex: 0 1 auto + popup max-height means the panel sizes to its content
+   and only kicks in scrolling once the content can't fit. */
+.panel--current {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Pull popup horizontal padding inwards so the sticky action bar can
+     stretch full-width. */
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+
+.panel__state {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel__state--current {
   display: flex;
 }
 
-.popup__action--row {
-  gap: 8px;
+@keyframes panel-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-.popup__progress {
+.panel__hint {
+  font-size: 12px;
+  opacity: 0.75;
+  text-align: center;
+  padding: 16px 8px 4px;
+  line-height: 1.5;
+}
+
+.panel__action {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 10px 16px 4px;
+  /* Pull back the negative margin from .panel--current so bg covers full width */
+  margin-left: -16px;
+  margin-right: -16px;
+  background: #fafafa;
+  z-index: 2;
+}
+
+@media (prefers-color-scheme: dark) {
+  .panel__action {
+    background: #1a1a1a;
+  }
+}
+
+.panel__progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 8px;
+  font-size: 12px;
+  font-family: 'SF Mono', Menlo, monospace;
+  opacity: 0.85;
+}
+
+.panel__progress-text {
+  text-align: left;
+}
+
+.panel__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(76, 175, 80, 0.25);
+  border-top-color: #4caf50;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: panel-spin 0.8s linear infinite;
+}
+
+@keyframes panel-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   Stepper — 4 dots connected by lines, state-driven
+   ========================================================================== */
+
+.popup__stepper {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 4px 2px 2px;
 }
 
-.popup__progress-text {
-  font-size: 12px;
-  opacity: 0.85;
-  font-family: 'SF Mono', Menlo, monospace;
+.stepper {
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  padding: 0;
+  margin: 0;
 }
 
-.popup__progress-bar {
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(127, 127, 127, 0.2);
-  overflow: hidden;
+.stepper__step {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  min-width: 0;
 }
 
-.popup__progress-fill {
-  height: 100%;
-  width: 0%;
+/* Connector line between dots (drawn from each step's right edge) */
+.stepper__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 10px);
+  right: calc(-50% + 10px);
+  height: 2px;
+  background: rgba(127, 127, 127, 0.25);
+  z-index: 0;
+  transition: background 0.25s ease-out;
+}
+
+.stepper__step--done:not(:last-child)::after,
+.stepper__step--active:not(:last-child)::after {
   background: #4caf50;
-  transition: width 0.18s ease-out;
 }
 
-.popup__progress-fill--indeterminate {
-  width: 30%;
-  animation: progress-slide 1.4s ease-in-out infinite;
+.stepper__dot {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(127, 127, 127, 0.25);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease-out, box-shadow 0.2s ease-out;
 }
 
-@keyframes progress-slide {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(400%); }
+.stepper__check {
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+}
+
+.stepper__label {
+  font-size: 11px;
+  opacity: 0.6;
+  text-align: center;
+  line-height: 1.2;
+  transition: opacity 0.2s ease-out, color 0.2s ease-out;
+}
+
+/* States */
+.stepper__step--active .stepper__dot {
+  background: #4caf50;
+  box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6);
+  animation: stepper-pulse 1.4s ease-out infinite;
+}
+
+.stepper__step--active .stepper__label {
+  opacity: 1;
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stepper__step--active .stepper__label { color: #a5d6a7; }
+}
+
+.stepper__step--done .stepper__dot {
+  background: #4caf50;
+}
+
+.stepper__step--done .stepper__check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.stepper__step--done .stepper__label {
+  opacity: 0.85;
+}
+
+.stepper__step--skipped .stepper__dot {
+  background: rgba(127, 127, 127, 0.2);
+  border: 1px dashed rgba(127, 127, 127, 0.5);
+}
+
+.stepper__step--skipped .stepper__label {
+  opacity: 0.4;
+  font-style: italic;
+}
+
+.stepper__step--error .stepper__dot {
+  background: #e53935;
+  animation: none;
+  box-shadow: none;
+}
+
+.stepper__step--error .stepper__check::before {
+  content: '×';
+}
+.stepper__step--error .stepper__check {
+  opacity: 1;
+  transform: scale(1);
+  font-size: 14px;
+}
+.stepper__step--error .stepper__check {
+  color: transparent;
+}
+
+.stepper__step--error .stepper__label {
+  opacity: 1;
+  color: #e53935;
+  font-weight: 600;
+}
+
+@keyframes stepper-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.55); }
+  70%  { box-shadow: 0 0 0 8px rgba(76, 175, 80, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+}
+
+.stepper__hint {
+  font-size: 11px;
+  opacity: 0.65;
+  text-align: center;
+  font-family: 'SF Mono', Menlo, monospace;
+  min-height: 14px;
+}
+
+/* ==========================================================================
+   Confetti — pure CSS particles, JS spawns then auto-cleans
+   ========================================================================== */
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+.confetti__piece {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: confetti-fall var(--duration, 1.6s) cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes confetti-fall {
+  0%   { transform: translate3d(0, -20px, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; }
+  100% {
+    transform:
+      translate3d(var(--drift, 0px), 320px, 0)
+      rotate(var(--spin, 540deg));
+    opacity: 0;
+  }
 }
 
 .btn {

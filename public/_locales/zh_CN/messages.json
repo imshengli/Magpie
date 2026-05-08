@@ -75,6 +75,21 @@
   "prog_creating_commit": { "message": "创建 commit" },
   "prog_updating_ref": { "message": "推送分支" },
 
+  "step_extract": { "message": "提取" },
+  "step_upload": { "message": "上传" },
+  "step_result": { "message": "结果" },
+
+  "panel_extract_pending": { "message": "准备抽取当前页面，点击下方开始" },
+  "panel_uploading": { "message": "正在保存到 GitHub…" },
+
+  "btn_start_extract": { "message": "开始提取" },
+  "btn_save_to_github": { "message": "保存到 GitHub" },
+  "btn_retry": { "message": "重试" },
+  "btn_refresh_page": { "message": "刷新页面" },
+  "btn_capture_another": { "message": "再抓一篇" },
+
+  "hint_refresh_page": { "message": "页面还没准备好（可能刚加载或长时间未活跃）。点击下方按钮刷新页面后再试。" },
+
   "err_no_active_tab": { "message": "没有可访问的当前标签页" },
   "err_not_injectable": { "message": "不支持在该页面运行：$URL$", "placeholders": { "url": { "content": "$1" } } },
   "err_no_response": { "message": "页面未响应（content script 可能未加载，刷新页面后重试）" },

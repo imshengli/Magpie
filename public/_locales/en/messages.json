@@ -75,6 +75,21 @@
   "prog_creating_commit": { "message": "Creating commit" },
   "prog_updating_ref": { "message": "Pushing to branch" },
 
+  "step_extract": { "message": "Extract" },
+  "step_upload": { "message": "Upload" },
+  "step_result": { "message": "Result" },
+
+  "panel_extract_pending": { "message": "Ready to capture this page — click below to start." },
+  "panel_uploading": { "message": "Saving to GitHub…" },
+
+  "btn_start_extract": { "message": "Start capture" },
+  "btn_save_to_github": { "message": "Save to GitHub" },
+  "btn_retry": { "message": "Retry" },
+  "btn_refresh_page": { "message": "Refresh page" },
+  "btn_capture_another": { "message": "Capture another" },
+
+  "hint_refresh_page": { "message": "The page isn't ready yet (just loaded, or has been idle too long). Click below to refresh and try again." },
+
   "err_no_active_tab": { "message": "No accessible active tab" },
   "err_not_injectable": { "message": "Cannot run on this page: $URL$", "placeholders": { "url": { "content": "$1" } } },
   "err_no_response": { "message": "Page did not respond (content script may not be loaded — refresh the page and retry)" },

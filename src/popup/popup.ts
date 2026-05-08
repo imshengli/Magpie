@@ -18,21 +18,40 @@ import type {
 await initI18n();
 applyI18n();
 
-const configEl = document.getElementById('config') as HTMLElement;
-const captureBtn = document.getElementById('capture') as HTMLButtonElement;
-const saveBtn = document.getElementById('save') as HTMLButtonElement;
-const progressEl = document.getElementById('progress') as HTMLElement;
-const progressText = document.getElementById('progressText') as HTMLElement;
-const progressFill = document.getElementById('progressFill') as HTMLElement;
-const resultEl = document.getElementById('result') as HTMLElement;
-const tagsSection = document.getElementById('tagsSection') as HTMLElement;
-const tagsList = document.getElementById('tagsList') as HTMLElement;
-const tagInput = document.getElementById('tagInput') as HTMLInputElement;
-const saveResultEl = document.getElementById('saveResult') as HTMLElement;
-const previewWrap = document.getElementById('previewWrap') as HTMLElement;
-const previewEl = document.getElementById('preview') as HTMLElement;
-const copyBtn = document.getElementById('copy') as HTMLButtonElement;
-const openOptionsBtn = document.getElementById('openOptions') as HTMLButtonElement;
+// ─── DOM refs ──────────────────────────────────────────────────────────────
+
+const configEl              = byId<HTMLElement>('config');
+const stepperEl             = byId<HTMLElement>('stepper');
+const confettiEl            = byId<HTMLElement>('confetti');
+
+// Step 1: Extract
+const startExtractBtn       = byId<HTMLButtonElement>('startExtract');
+const extractProgressText   = byId<HTMLElement>('extractProgressText');
+const resultEl              = byId<HTMLElement>('result');
+const tagsList              = byId<HTMLElement>('tagsList');
+const tagInput              = byId<HTMLInputElement>('tagInput');
+const previewEl             = byId<HTMLElement>('preview');
+const copyBtn               = byId<HTMLButtonElement>('copy');
+const goSaveBtn             = byId<HTMLButtonElement>('goSave');
+const extractErrorEl        = byId<HTMLElement>('extractError');
+const retryExtractBtn       = byId<HTMLButtonElement>('retryExtract');
+
+// Step 2: Upload
+const uploadProgressText    = byId<HTMLElement>('uploadProgressText');
+const uploadErrorEl         = byId<HTMLElement>('uploadError');
+const retryUploadBtn        = byId<HTMLButtonElement>('retryUpload');
+
+// Step 3: Result
+const saveResultEl          = byId<HTMLElement>('saveResult');
+const captureAnotherBtn     = byId<HTMLButtonElement>('captureAnother');
+
+const openOptionsBtn        = byId<HTMLButtonElement>('openOptions');
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+// ─── Module state ──────────────────────────────────────────────────────────
 
 let lastSettings: Settings | null = null;
 let lastArticle: CapturedArticle | null = null;
@@ -40,41 +59,118 @@ let currentTags: string[] = [];
 let operationInFlight = false;
 
 const STAGE_LABEL: Record<ProgressStage, string> = {
-  extracting: t('prog_extracting'),
-  fetching_images: t('prog_fetching_images'),
-  converting: t('prog_converting'),
-  translating: t('prog_translating'),
-  resolving_path: t('prog_resolving_path'),
-  uploading_blobs: t('prog_uploading_blobs'),
-  creating_tree: t('prog_creating_tree'),
-  creating_commit: t('prog_creating_commit'),
-  updating_ref: t('prog_updating_ref'),
+  extracting:       t('prog_extracting'),
+  fetching_images:  t('prog_fetching_images'),
+  converting:       t('prog_converting'),
+  translating:      t('prog_translating'),
+  resolving_path:   t('prog_resolving_path'),
+  uploading_blobs:  t('prog_uploading_blobs'),
+  creating_tree:    t('prog_creating_tree'),
+  creating_commit:  t('prog_creating_commit'),
+  updating_ref:     t('prog_updating_ref'),
 };
 
-function updateSaveButton(): void {
-  saveBtn.disabled = !(lastArticle && lastSettings && isConfigured(lastSettings));
-}
+// ─── Stepper + panels ──────────────────────────────────────────────────────
+//
+// 3 visible dots + 3 panels — backend's 9 stages collapse into:
+//   extract : extracting | fetching_images | converting
+//   upload  : translating | resolving_path | uploading_blobs
+//             | creating_tree | creating_commit | updating_ref   → 🎉
+//   result  : terminal display only (no backend stage)
+//
+// Only the current step's panel is visible; only the current sub-state
+// inside that panel is visible.
 
-function showProgress(p: ProgressEvent): void {
-  progressEl.hidden = false;
-  const label = STAGE_LABEL[p.stage] ?? p.stage;
-  if (typeof p.current === 'number' && typeof p.total === 'number' && p.total > 0) {
-    progressText.textContent = `${label} ${p.current}/${p.total}`;
-    const pct = Math.min(100, Math.round((p.current / p.total) * 100));
-    progressFill.classList.remove('popup__progress-fill--indeterminate');
-    progressFill.style.width = `${pct}%`;
-  } else {
-    progressText.textContent = `${label}…`;
-    progressFill.classList.add('popup__progress-fill--indeterminate');
-    progressFill.style.width = '';
+type StepName  = 'extract' | 'upload' | 'result';
+type PanelState = 'pending' | 'active' | 'done' | 'error';
+
+const STEP_ORDER: StepName[] = ['extract', 'upload', 'result'];
+
+const STAGE_TO_STEP: Record<ProgressStage, Exclude<StepName, 'result'>> = {
+  extracting:       'extract',
+  fetching_images:  'extract',
+  converting:       'extract',
+  translating:      'upload',
+  resolving_path:   'upload',
+  uploading_blobs:  'upload',
+  creating_tree:    'upload',
+  creating_commit:  'upload',
+  updating_ref:     'upload',
+};
+
+function setStepperState(name: StepName, state: PanelState): void {
+  const el = stepperEl.querySelector<HTMLElement>(`.stepper__step[data-step="${name}"]`);
+  if (!el) return;
+  el.classList.remove(
+    'stepper__step--active',
+    'stepper__step--done',
+    'stepper__step--error',
+  );
+  if (state === 'active' || state === 'done' || state === 'error') {
+    el.classList.add(`stepper__step--${state}`);
   }
 }
 
-function hideProgress(): void {
-  progressEl.hidden = true;
-  progressFill.classList.remove('popup__progress-fill--indeterminate');
-  progressFill.style.width = '0%';
+function showPanel(name: StepName): void {
+  document.querySelectorAll<HTMLElement>('.panel').forEach((p) => {
+    p.classList.toggle('panel--current', p.dataset.panel === name);
+  });
 }
+
+function setPanelState(panel: StepName, state: PanelState): void {
+  const root = document.querySelector<HTMLElement>(`.panel[data-panel="${panel}"]`);
+  if (!root) return;
+  root.querySelectorAll<HTMLElement>('.panel__state').forEach((s) => {
+    s.classList.toggle('panel__state--current', s.dataset.state === state);
+  });
+}
+
+function applyProgressText(stage: ProgressStage, current?: number, total?: number): void {
+  const label = STAGE_LABEL[stage] ?? stage;
+  const text = (typeof current === 'number' && typeof total === 'number' && total > 0)
+    ? `${label} ${current}/${total}`
+    : `${label}…`;
+  const step = STAGE_TO_STEP[stage];
+  if (step === 'extract')      extractProgressText.textContent = text;
+  else if (step === 'upload')  uploadProgressText.textContent  = text;
+}
+
+function resetWizard(): void {
+  STEP_ORDER.forEach((s) => setStepperState(s, 'pending'));
+  setPanelState('extract', 'pending');
+  showPanel('extract');
+  lastArticle = null;
+  currentTags = [];
+}
+
+// ─── Confetti ──────────────────────────────────────────────────────────────
+
+const CONFETTI_COLORS = ['#4caf50', '#42a5f5', '#ffca28', '#ef5350', '#ab47bc', '#26c6da'];
+
+function spawnConfetti(count = 32): void {
+  const popupWidth = document.body.clientWidth || 380;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti__piece';
+    const left     = Math.random() * popupWidth;
+    const drift    = (Math.random() - 0.5) * 240;
+    const spin     = Math.random() * 720 - 360;
+    const duration = 1.2 + Math.random() * 1.0;
+    const delay    = Math.random() * 0.25;
+    piece.style.left       = `${left}px`;
+    piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length] ?? '#4caf50';
+    piece.style.setProperty('--drift',    `${drift}px`);
+    piece.style.setProperty('--spin',     `${spin}deg`);
+    piece.style.setProperty('--duration', `${duration}s`);
+    piece.style.setProperty('--delay',    `${delay}s`);
+    piece.addEventListener('animationend', () => piece.remove(), { once: true });
+    frag.appendChild(piece);
+  }
+  confettiEl.appendChild(frag);
+}
+
+// ─── Renderers ─────────────────────────────────────────────────────────────
 
 function renderConfig(s: Settings): void {
   lastSettings = s;
@@ -91,30 +187,20 @@ function renderConfig(s: Settings): void {
       <span class="popup__config-value">${t('pop_not_configured_hint')}</span>
     `;
   }
-  updateSaveButton();
+  refreshSaveButton();
 }
 
-function renderResult(response: CaptureResponse): void {
-  resultEl.hidden = false;
-  if (!response.ok) {
-    resultEl.className = 'popup__result popup__result--err';
-    resultEl.textContent = response.error;
-    previewWrap.hidden = true;
-    tagsSection.hidden = true;
-    lastArticle = null;
-    currentTags = [];
-    updateSaveButton();
-    return;
-  }
-  resultEl.className = 'popup__result popup__result--ok';
-  resultEl.innerHTML = formatArticle(response.data);
-  lastArticle = response.data;
-  currentTags = [...response.data.tags];
+function refreshSaveButton(): void {
+  goSaveBtn.disabled = !(lastArticle && lastSettings && isConfigured(lastSettings));
+}
+
+function renderArticle(a: CapturedArticle): void {
+  resultEl.innerHTML = formatArticle(a);
+  lastArticle = a;
+  currentTags = [...a.tags];
   renderTags();
   renderPreview();
-  previewWrap.hidden = false;
-  tagsSection.hidden = false;
-  updateSaveButton();
+  refreshSaveButton();
 }
 
 function renderTags(): void {
@@ -146,9 +232,7 @@ function renderTags(): void {
 
 function addTag(raw: string): void {
   const value = raw.trim();
-  if (!value) return;
-  if (value.length > 40) return;
-  if (currentTags.includes(value)) return;
+  if (!value || value.length > 40 || currentTags.includes(value)) return;
   currentTags.push(value);
   renderTags();
   renderPreview();
@@ -159,12 +243,9 @@ function renderPreview(): void {
   const yamlTags = currentTags.length === 0
     ? '[]'
     : `[${currentTags.map((tag) => JSON.stringify(tag)).join(', ')}]`;
-  const updatedFrontmatter = lastArticle.frontmatter.replace(
-    /^tags: .*$/m,
-    `tags: ${yamlTags}`,
-  );
-  const updatedDocument = `${updatedFrontmatter}\n\n${lastArticle.markdown}\n`;
-  previewEl.textContent = truncate(updatedDocument, 1200);
+  const updatedFrontmatter = lastArticle.frontmatter.replace(/^tags: .*$/m, `tags: ${yamlTags}`);
+  const updatedDocument    = `${updatedFrontmatter}\n\n${lastArticle.markdown}\n`;
+  previewEl.textContent    = truncate(updatedDocument, 1200);
 }
 
 function formatArticle(a: CapturedArticle): string {
@@ -175,12 +256,12 @@ function formatArticle(a: CapturedArticle): string {
       ? t('unit_images_summary_with_failed', [String(stats.succeeded), String(stats.total), String(stats.failed)])
       : t('unit_images_summary', [String(stats.succeeded), String(stats.total)]);
   const rows: Array<[string, string]> = [
-    [t('row_title'), escapeHtml(a.title)],
-    [t('row_author'), escapeHtml(a.byline ?? '—')],
-    [t('row_text_length'), t('unit_chars', [String(a.textLength)])],
+    [t('row_title'),           escapeHtml(a.title)],
+    [t('row_author'),          escapeHtml(a.byline ?? '—')],
+    [t('row_text_length'),     t('unit_chars', [String(a.textLength)])],
     [t('row_markdown_length'), t('unit_chars', [String(a.markdown.length)])],
-    [t('row_images'), imgSummary],
-    [t('row_lang'), escapeHtml(a.lang ?? '—')],
+    [t('row_images'),          imgSummary],
+    [t('row_lang'),            escapeHtml(a.lang ?? '—')],
   ];
   return rows
     .map(
@@ -194,15 +275,8 @@ function formatArticle(a: CapturedArticle): string {
     .join('');
 }
 
-function renderSave(response: SaveResponse): void {
-  saveResultEl.hidden = false;
-  if (!response.ok) {
-    saveResultEl.className = 'popup__save popup__save--err';
-    saveResultEl.textContent = response.error;
-    return;
-  }
-  saveResultEl.className = 'popup__save popup__save--ok';
-  saveResultEl.innerHTML = formatSave(response.data);
+function renderSaveSuccess(r: SaveResult): void {
+  saveResultEl.innerHTML = formatSave(r);
 }
 
 function formatSave(r: SaveResult): string {
@@ -227,80 +301,136 @@ function formatSave(r: SaveResult): string {
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => {
     switch (ch) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      default: return '&#39;';
+      case '&':  return '&amp;';
+      case '<':  return '&lt;';
+      case '>':  return '&gt;';
+      case '"':  return '&quot;';
+      default:   return '&#39;';
     }
   });
 }
 
 function truncate(text: string, max: number): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max)}\n\n... [+${text.length - max} chars]`;
+  return text.length <= max ? text : `${text.slice(0, max)}\n\n... [+${text.length - max} chars]`;
 }
 
-chrome.runtime.onMessage.addListener((msg) => {
-  if (msg?.type === 'PROGRESS' && operationInFlight) {
-    showProgress(msg as ProgressEvent);
-  }
-});
+// ─── Flow handlers ─────────────────────────────────────────────────────────
 
-captureBtn.addEventListener('click', async () => {
-  captureBtn.disabled = true;
-  captureBtn.textContent = t('pop_capturing');
-  resultEl.hidden = true;
-  previewWrap.hidden = true;
-  tagsSection.hidden = true;
-  saveResultEl.hidden = true;
+// When set, the retry button reloads the active tab instead of re-running
+// the extract pipeline (the previous attempt failed because the content
+// script wasn't reachable — only a page reload can recover).
+let extractNeedsPageReload = false;
+
+function showExtractError(message: string): void {
+  // Special-case: the "no response" error means the content script never
+  // answered — usually a freshly-loaded page or one that's been idle long
+  // enough for the service worker to drop it. Refreshing the page is the
+  // only reliable fix.
+  if (message === t('err_no_response')) {
+    extractNeedsPageReload = true;
+    extractErrorEl.textContent = t('hint_refresh_page');
+    retryExtractBtn.textContent = t('btn_refresh_page');
+  } else {
+    extractNeedsPageReload = false;
+    extractErrorEl.textContent = message;
+    retryExtractBtn.textContent = t('btn_retry');
+  }
+  setStepperState('extract', 'error');
+  setPanelState('extract', 'error');
+}
+
+async function runExtract(): Promise<void> {
+  showPanel('extract');
+  setPanelState('extract', 'active');
+  setStepperState('extract', 'active');
+  setStepperState('upload',  'pending');
+  setStepperState('result',  'pending');
+  extractProgressText.textContent = `${t('prog_extracting')}…`;
   operationInFlight = true;
-  showProgress({ type: 'PROGRESS', stage: 'extracting' });
   try {
     const response = (await chrome.runtime.sendMessage({ type: 'CAPTURE_TAB' })) as CaptureResponse;
-    renderResult(response);
+    if (response.ok) {
+      extractNeedsPageReload = false;
+      renderArticle(response.data);
+      setStepperState('extract', 'done');
+      setPanelState('extract', 'done');
+    } else {
+      showExtractError(response.error);
+    }
   } catch (err) {
-    renderResult({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    showExtractError(err instanceof Error ? err.message : String(err));
   } finally {
     operationInFlight = false;
-    hideProgress();
-    captureBtn.disabled = false;
-    captureBtn.textContent = t('pop_capture_btn');
   }
-});
-
-async function maybeTranslateTitle(title: string): Promise<string | undefined> {
-  if (!hasChinese(title)) return undefined;
-  if (!isTranslatorAvailable()) return undefined;
-  showProgress({ type: 'PROGRESS', stage: 'translating' });
-  const translated = await translateChineseToEnglish(title);
-  return translated ?? undefined;
 }
 
-saveBtn.addEventListener('click', async () => {
+async function reloadActiveTab(): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id != null) {
+    await chrome.tabs.reload(tab.id);
+    window.close();
+  }
+}
+
+async function runSave(): Promise<void> {
   if (!lastArticle) return;
-  saveBtn.disabled = true;
-  saveBtn.textContent = t('pop_saving');
-  saveResultEl.hidden = true;
+  showPanel('upload');
+  setPanelState('upload', 'active');
+  setStepperState('upload', 'active');
+  uploadProgressText.textContent = `${t('panel_uploading')}`;
   operationInFlight = true;
   try {
-    const slugTitle = await maybeTranslateTitle(lastArticle.title);
-    showProgress({ type: 'PROGRESS', stage: 'resolving_path' });
+    let slugTitle: string | undefined;
+    if (hasChinese(lastArticle.title) && isTranslatorAvailable()) {
+      uploadProgressText.textContent = `${t('prog_translating')}…`;
+      slugTitle = (await translateChineseToEnglish(lastArticle.title)) ?? undefined;
+    }
+    uploadProgressText.textContent = `${t('prog_resolving_path')}…`;
     const response = (await chrome.runtime.sendMessage({
       type: 'SAVE_TO_GITHUB',
       tags: currentTags,
       slugTitle,
     })) as SaveResponse;
-    renderSave(response);
+    if (response.ok) {
+      setStepperState('upload', 'done');
+      renderSaveSuccess(response.data);
+      setStepperState('result', 'done');
+      showPanel('result');
+      setPanelState('result', 'done');
+      spawnConfetti();
+    } else {
+      uploadErrorEl.textContent = response.error;
+      setStepperState('upload', 'error');
+      setPanelState('upload', 'error');
+    }
   } catch (err) {
-    renderSave({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    uploadErrorEl.textContent = err instanceof Error ? err.message : String(err);
+    setStepperState('upload', 'error');
+    setPanelState('upload', 'error');
   } finally {
     operationInFlight = false;
-    hideProgress();
-    saveBtn.textContent = t('pop_save_btn');
-    updateSaveButton();
+  }
+}
+
+// ─── Wiring ────────────────────────────────────────────────────────────────
+
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === 'PROGRESS' && operationInFlight) {
+    const p = msg as ProgressEvent;
+    applyProgressText(p.stage, p.current, p.total);
   }
 });
+
+startExtractBtn.addEventListener('click', () => { void runExtract(); });
+retryExtractBtn.addEventListener('click', () => {
+  if (extractNeedsPageReload) { void reloadActiveTab(); }
+  else { void runExtract(); }
+});
+
+goSaveBtn.addEventListener('click', () => { void runSave(); });
+retryUploadBtn.addEventListener('click', () => { void runSave(); });
+
+captureAnotherBtn.addEventListener('click', () => { resetWizard(); });
 
 tagInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
@@ -315,21 +445,20 @@ copyBtn.addEventListener('click', async () => {
   const yamlTags = currentTags.length === 0
     ? '[]'
     : `[${currentTags.map((tag) => JSON.stringify(tag)).join(', ')}]`;
-  const updatedFrontmatter = lastArticle.frontmatter.replace(
-    /^tags: .*$/m,
-    `tags: ${yamlTags}`,
-  );
-  const fullDocument = `${updatedFrontmatter}\n\n${lastArticle.markdown}\n`;
+  const updatedFrontmatter = lastArticle.frontmatter.replace(/^tags: .*$/m, `tags: ${yamlTags}`);
+  const fullDocument       = `${updatedFrontmatter}\n\n${lastArticle.markdown}\n`;
   await navigator.clipboard.writeText(fullDocument);
   const original = copyBtn.textContent;
   copyBtn.textContent = t('pop_copied');
   window.setTimeout(() => { copyBtn.textContent = original; }, 1500);
 });
 
-openOptionsBtn.addEventListener('click', () => {
-  chrome.runtime.openOptionsPage();
-});
+openOptionsBtn.title = t('pop_settings_link');
+openOptionsBtn.setAttribute('aria-label', t('pop_settings_link'));
+openOptionsBtn.addEventListener('click', () => { chrome.runtime.openOptionsPage(); });
 
 onSettingsChanged(renderConfig);
-
 void getSettings().then(renderConfig);
+
+// Initial state: stepper all gray, extract panel showing the "start" button.
+resetWizard();
