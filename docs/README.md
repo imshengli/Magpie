@@ -7,6 +7,8 @@
 | [HISTORY.md](./HISTORY.md) | 9 个开发阶段 + 后续增强（v0.2 / v0.3）的演进日志 |
 | [ROADMAP.md](./ROADMAP.md) | 已知技术问题、未来功能扩展点 |
 | [PRODUCTIZATION.md](./PRODUCTIZATION.md) | **产品化路线图** —— 上架 Web Store / 隐私政策 / i18n / 引导等 16 项任务 |
+| [PRIVACY.md](./PRIVACY.md) | 隐私政策（中英双语） |
+| [JOURNAL.md](./JOURNAL.md) | **项目纪事**——从想法到产品的完整叙事 + 决策 + 踩坑 + 协作模式 |
 
 **第一次接手项目？** → 按 ARCHITECTURE → DEVELOPMENT → ROADMAP 的顺序读。
 
