@@ -1,7 +1,7 @@
 # Privacy Policy / 隐私政策
 
-> Last updated: 2026-05-08
-> 最后更新：2026-05-08
+> Last updated: 2026-05-09
+> 最后更新：2026-05-09
 
 ---
 
@@ -31,6 +31,17 @@ That's it. We do not operate any backend service. There is no analytics service,
 ### On-device translation
 
 The Chinese-to-English title translation feature uses **Chrome's built-in Translator API** (Gemini Nano). The translation runs entirely on your local machine. The text never leaves your computer.
+
+### AI Boost (optional, opt-in)
+
+Magpie has an optional **AI Boost** feature that lets you plug in your own LLM (OpenAI / Anthropic / DeepSeek / Ollama / any OpenAI-compatible endpoint) to auto-extract tags and (in upcoming versions) summaries, slugs, and markdown cleanup.
+
+When AI Boost is enabled:
+
+- **You provide your own API key.** Magpie does not bundle, share, or proxy any API key. The key is stored in `chrome.storage.local`, same as your GitHub PAT.
+- **Requests go directly from your browser to the endpoint you configured.** Magpie has no backend; nothing is routed through us.
+- **What is sent**: the article title and a truncated excerpt (≤ 2000 chars for tags) — never your API key to anyone other than the endpoint you configured.
+- **You can disable it at any time** in the AI Boost tab; with the master switch off, no LLM calls are made.
 
 ### Permissions explained
 
@@ -92,6 +103,17 @@ Magpie 只在**你明确点击"保存到 GitHub"**后向两个目的地传数据
 ### 端侧翻译
 
 中文标题翻译为英文使用 **Chrome 内置的 Translator API**（Gemini Nano）。翻译完全在你本机进行，文本永远不离开你的电脑。
+
+### AI 增强（可选，需手动开启）
+
+Magpie 有一个可选的 **AI 增强**功能：你可以接入自己的大模型（OpenAI / Anthropic / DeepSeek / Ollama / 任何 OpenAI 兼容协议）来自动提取 tags（后续版本会陆续解锁摘要、slug 优化、markdown 整理）。
+
+启用 AI 增强后：
+
+- **你提供自己的 API Key。** Magpie 不打包、不分享、不代理任何 API Key。该 Key 存在 `chrome.storage.local`，与 GitHub PAT 同等待遇
+- **请求直接从你的浏览器发往你配置的服务端点。** Magpie 没有任何后端，调用不经过我们
+- **发送的内容**：文章标题 + 截断后的摘要（tags 任务 ≤ 2000 字）—— API Key 只发给你自己配置的那个 endpoint
+- **任何时候都可以关闭**：在「AI 增强」栏目把总开关关掉，扩展就不会再发起任何 LLM 调用
 
 ### 权限说明
 

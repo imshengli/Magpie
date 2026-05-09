@@ -76,6 +76,7 @@ RAG（Retrieval-Augmented Generation）是...
 - **frontmatter 元数据**：title / source_url / captured_at / author / excerpt / tags
 - **标签自动建议**：从 OpenGraph / JSON-LD / `<meta keywords>` / 站点映射多源汇总，chip UI 可编辑
 - **中文标题翻译为英文 slug**：Chrome 内置 Translator API（Gemini Nano，本地 + 免费 + 私密），不可用时 fallback 到 pinyin
+- **AI 增强（可选）**：配置自己的大模型 API（OpenAI 兼容 / Anthropic），让 LLM 自动提取 tags、生成摘要、优化 slug、整理 markdown 格式。每个能力独立开关，调用失败静默 fallback。零后端，key 只存你本机
 - **进度反馈**：8 阶段实时进度条
 - **零遥测**：Magpie 不收集任何数据，token 只存你本机，文章只传你自己的仓库
 
