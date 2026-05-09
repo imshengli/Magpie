@@ -8,9 +8,9 @@
 | 能力 | 状态 | 替代了 / 增强了 |
 |---|---|---|
 | **自动提取 tags** | ✅ v0.6.0 | 替代页面 meta 提取，从全文内容生成更准确的标签 |
-| **自动生成摘要** | ✅ v0.7.0 | 写入 frontmatter 的 `excerpt`，覆盖 Readability 抓的那一段 |
-| **优化文章 slug** | ✅ v0.8.0 | 替代 pinyin / Chrome Translator，生成更语义化的英文 slug（三段 fallback：LLM → Translator → pinyin） |
-| **整理 markdown 格式** | ✅ v0.8.0 | 修复表格断行、列表缩进、多余空白；输入 ≤ 8000 字硬上限避免大文章爆 token；输出长度 < 80% 输入则视为 LLM 过度压缩，自动 fallback |
+| **自动生成摘要** | ✅ v0.6.0 | 写入 frontmatter 的 `excerpt`，覆盖 Readability 抓的那一段 |
+| **优化文章 slug** | ✅ v0.6.0 | 替代 pinyin / Chrome Translator，生成更语义化的英文 slug（三段 fallback：LLM → Translator → pinyin） |
+| **整理 markdown 格式** | ✅ v0.6.0 | 修复表格断行、列表缩进、多余空白；输入 ≤ 8000 字硬上限避免大文章爆 token；输出长度 < 80% 输入则视为 LLM 过度压缩，自动 fallback |
 
 每个能力都是**独立开关**——可以只开 tags、其他全关。
 
