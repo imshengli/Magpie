@@ -9,6 +9,7 @@
 | [PRODUCTIZATION.md](./PRODUCTIZATION.md) | **产品化路线图** —— 上架 Web Store / 隐私政策 / i18n / 引导等 16 项任务 |
 | [PRIVACY.md](./PRIVACY.md) | 隐私政策（中英双语） |
 | [JOURNAL.md](./JOURNAL.md) | **项目纪事**——从想法到产品的完整叙事 + 决策 + 踩坑 + 协作模式 |
+| [AI_ENHANCEMENTS_PLAN.md](./AI_ENHANCEMENTS_PLAN.md) | **AI 增强能力规划**——LLM 集成的数据模型、模块结构、3 阶段实施计划 |
 
 **第一次接手项目？** → 按 ARCHITECTURE → DEVELOPMENT → ROADMAP 的顺序读。
 
