@@ -1,21 +1,48 @@
 # Magpie · 文档索引
 
+按读者意图分组。**第一次接手项目** → 直接看 `dev/` 三件套；**只是用户** → 看 `user/`。
+
+## 📖 user/ — 给最终用户看的
+
 | 文件 | 用途 |
 |---|---|
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | 系统架构、数据流、模块职责、关键设计决策、踩坑记录 |
-| [DEVELOPMENT.md](./DEVELOPMENT.md) | 本地开发、构建、测试、调试、Chrome 加载 |
-| [HISTORY.md](./HISTORY.md) | 9 个开发阶段 + 后续增强（v0.2 / v0.3）的演进日志 |
-| [ROADMAP.md](./ROADMAP.md) | 已知技术问题、未来功能扩展点 |
-| [PRODUCTIZATION.md](./PRODUCTIZATION.md) | **产品化路线图** —— 上架 Web Store / 隐私政策 / i18n / 引导等 16 项任务 |
-| [PRIVACY.md](./PRIVACY.md) | 隐私政策（中英双语） |
-| [JOURNAL.md](./JOURNAL.md) | **项目纪事**——从想法到产品的完整叙事 + 决策 + 踩坑 + 协作模式 |
-| [AI_ENHANCEMENTS.md](./AI_ENHANCEMENTS.md) | **AI 增强使用指南**——配置 LLM API、推荐模型、隐私说明、常见错误 |
-| [AI_ENHANCEMENTS_PLAN.md](./AI_ENHANCEMENTS_PLAN.md) | **AI 增强能力规划**——LLM 集成的数据模型、模块结构、3 阶段实施计划 |
+| [user/AI_ENHANCEMENTS.md](./user/AI_ENHANCEMENTS.md) | **AI 增强使用指南** —— 配置 LLM API、推荐模型、隐私说明、常见错误 |
+| [user/PRIVACY.md](./user/PRIVACY.md) | 隐私政策（中英双语） |
 
-**第一次接手项目？** → 按 ARCHITECTURE → DEVELOPMENT → ROADMAP 的顺序读。
+## 🛠 dev/ — 给开发者 / 接手者看的
 
-**想加新功能？** → 先翻 ROADMAP 看是否已规划，再翻 ARCHITECTURE 找扩展点。
+| 文件 | 用途 |
+|---|---|
+| [dev/ARCHITECTURE.md](./dev/ARCHITECTURE.md) | 系统架构、数据流、模块职责、关键设计决策、踩坑记录 |
+| [dev/DEVELOPMENT.md](./dev/DEVELOPMENT.md) | 本地开发、构建、测试、调试、Chrome 加载、发版 |
+| [dev/ROADMAP.md](./dev/ROADMAP.md) | 已知技术问题、未来功能扩展点、性能优化机会 |
 
-**想推进产品化？** → 翻 PRODUCTIZATION，按推进顺序一件件做。
+## 🎨 design/ — 设计文档（决策归档）
 
-**想理解某段代码为什么这么写？** → HISTORY 里有阶段对应的设计决策与踩坑。
+| 文件 | 用途 |
+|---|---|
+| [design/AI_ENHANCEMENTS_PLAN.md](./design/AI_ENHANCEMENTS_PLAN.md) | AI 增强能力的完整设计、模块结构、3 阶段任务分解、决策权衡 |
+
+## 📚 history/ — 历史日志
+
+| 文件 | 用途 |
+|---|---|
+| [history/HISTORY.md](./history/HISTORY.md) | 9 个 MVP 阶段 + v0.2-v0.6 的技术节点演进日志 |
+| [history/JOURNAL.md](./history/JOURNAL.md) | **项目纪事** —— 从想法到产品的完整叙事 + 决策 + 踩坑 + 协作模式 |
+
+## 🚀 ops/ — 运营 / 产品化
+
+| 文件 | 用途 |
+|---|---|
+| [ops/PRODUCTIZATION.md](./ops/PRODUCTIZATION.md) | 产品化路线图 —— 上架 Web Store / 隐私政策 / i18n / 引导等 16 项任务 |
+
+---
+
+## 你想干啥？
+
+- **第一次接手项目** → `dev/ARCHITECTURE.md` → `dev/DEVELOPMENT.md` → `dev/ROADMAP.md`
+- **想加新功能** → 先翻 `dev/ROADMAP.md` 看是否已规划，再翻 `dev/ARCHITECTURE.md` 找扩展点
+- **想推产品化** → `ops/PRODUCTIZATION.md`，按推进顺序一件件做
+- **想理解某段代码为什么这么写** → `history/HISTORY.md` 找版本节点，或 `history/JOURNAL.md` 找叙事背景
+- **想了解 AI 增强如何设计** → `design/AI_ENHANCEMENTS_PLAN.md`
+- **想了解隐私 / 数据流向** → `user/PRIVACY.md`

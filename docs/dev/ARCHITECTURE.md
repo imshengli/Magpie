@@ -2,7 +2,7 @@
 
 ## 1. 系统定位
 
-**Magpie** 是一个 Chrome MV3 扩展，把任意网页的正文一键转成 Markdown 并提交到用户配置的 GitHub 知识库仓库，包含原图下载、frontmatter 元数据、标签自动建议、中文标题翻译等能力。
+**Magpie** 是一个 Chrome MV3 扩展，把任意网页的正文一键转成 Markdown 并提交到用户配置的 GitHub 知识库仓库，包含原图下载、frontmatter 元数据、标签自动建议、中文标题翻译，以及可选的 AI 增强（自定义 LLM 自动提取 tags / 生成摘要 / 优化 slug / 整理 markdown）。
 
 > 名字寓意：喜鹊 (magpie) 以"收集亮闪闪的东西"闻名 — 我们也在网海里收集发亮的好文章，叼回自己的小窝。
 
@@ -14,34 +14,39 @@
 
 ```
 ┌──────────────┐   click   ┌──────────────────────────────────┐
-│ Page (tab)   │ ◀──────── │  Popup UI                         │
+│ Page (tab)   │ ◀──────── │  Popup UI (wizard)                │
 │ content.ts   │           │  (window context, has Translator) │
 └──────┬───────┘           └────────────┬─────────────────────┘
-       │ EXTRACT                        │ CAPTURE_TAB / SAVE_TO_GITHUB
-       │ Readability + 图片URL + tags   │ + slugTitle + tags
+       │ EXTRACT                        │ CAPTURE_TAB / ENHANCE_LLM /
+       │ Readability + 图片URL + tags   │ SAVE_TO_GITHUB { tags, slugTitle }
        ▼                                ▼
 ┌──────────────────────────────────────────────────────┐
 │  Service Worker                                       │
 │  ┌─────────────────────────────────────────────────┐ │
 │  │  background/pipeline.ts                          │ │
 │  │                                                  │ │
-│  │  CAPTURE: extract → fetch images → katex        │ │
-│  │           → rewrite img src → turndown          │ │
-│  │           → cache { article, images } in mem    │ │
+│  │  CAPTURE:  extract → fetch images → katex       │ │
+│  │            → rewrite img src → turndown         │ │
+│  │            → cache { article, images } in mem   │ │
 │  │                                                  │ │
-│  │  SAVE:    rebuild frontmatter w/ user tags      │ │
-│  │           → resolve folder collision            │ │
-│  │           → blob×N → tree → commit → ref        │ │
+│  │  ENHANCE:  Promise.all(                          │ │
+│  │              formatMarkdown? summary?            │ │
+│  │              tags? slug?  )                      │ │
+│  │            → write LLM output back to lastCapture│ │
+│  │                                                  │ │
+│  │  SAVE:     rebuild frontmatter w/ user tags     │ │
+│  │            → resolve folder collision           │ │
+│  │            → blob×N → tree → commit → ref       │ │
 │  └─────────────────────────────────────────────────┘ │
 │        │                                              │
 │        │ broadcast PROGRESS events                    │
 └────────┼──────────────────────────────────────────────┘
-         │                                              │ HTTPS
-         ▼                                              ▼
-   Popup updates progress bar                    GitHub repo
-                                                 articles/2026-MM-DD-{slug}/
-                                                   index.md
-                                                   images/{sha8}.{ext}
+         │                          │                   │ HTTPS
+         ▼                          ▼                   ▼
+   Popup updates             User-configured       GitHub repo
+   progress bar              LLM endpoint          articles/2026-MM-DD-{slug}/
+                             (OpenAI / Anthropic)    index.md
+                                                     images/{sha8}.{ext}
 ```
 
 **关键点**：
@@ -86,6 +91,14 @@ magpie/
 │   │   │   ├── fetch.ts        # 并发下载 + 超时
 │   │   │   ├── hash.ts         # SHA-256 + Content-Type → ext
 │   │   │   └── rewrite.ts      # DOM 改 <img src> 为本地相对路径
+│   │   ├── llm/                # AI Boost — 可选 LLM 增强（v0.6+）
+│   │   │   ├── types.ts        # LLMClient / LLMRequest / EnhanceResult
+│   │   │   ├── client.ts       # createClient(settings.llm) 工厂
+│   │   │   ├── client-openai.ts    # OpenAI 兼容 chat/completions
+│   │   │   ├── client-anthropic.ts # Anthropic Messages API
+│   │   │   ├── prompts.ts      # 4 个任务的中英 prompt + sanitizers
+│   │   │   ├── parsers.ts      # parseTagsResponse 等输出解析
+│   │   │   └── enhance.ts      # enhanceTags / Summary / Slug / FormatMarkdown
 │   │   ├── messaging/types.ts  # 跨上下文消息类型集中地
 │   │   ├── slug/
 │   │   │   ├── pinyin.ts       # pinyin-pro 包装
@@ -99,7 +112,7 @@ magpie/
 │   └── types/
 │       ├── settings.ts
 │       └── turndown-plugin-gfm.d.ts
-├── tests/unit/                 # 5 个测试文件，69 个用例
+├── tests/unit/                 # 7 个测试文件，116 个用例
 ├── docs/                       # 本文档体系
 ├── package.json / tsconfig.json / vite.config.ts
 └── README.md
@@ -184,7 +197,37 @@ PATCH /git/refs/heads/{branch}     → fast-forward
   3. 标题非中文 → 直接 slugify
 - frontmatter `title:` 始终保留**原文**，只是 slug 用英文
 
-### 4.7 SW 状态缓存
+### 4.7 AI Boost 架构（v0.6+）
+
+可选的 LLM 增强层，**完全 opt-in**，不影响核心 capture/save 流程。
+
+**模块边界**：
+- `src/lib/llm/` 只关心"调用 LLM 拿结果"，不知道 pipeline 怎么跑
+- `background/pipeline.ts: enhanceLastCapture()` 是高层编排：按 features 收集任务，`Promise.all` 并发跑，把结果写回 `lastCapture.article`
+- 弹一个独立的 `ENHANCE_LLM` 消息触发，不混在 capture / save 内
+
+**双 provider 抽象**：
+```ts
+interface LLMClient {
+  complete(req: LLMRequest): Promise<string>;
+  ping(): Promise<PingResult>;
+}
+```
+两个实现（`OpenAIClient` / `AnthropicClient`）共享 transport 层（`fetchWithTimeout` + 错误分类）。Anthropic 浏览器直连必须带 `anthropic-dangerous-direct-browser-access: true` header。
+
+**并发策略**：
+- 4 个任务（formatMd / summary / tags / slug）通过 `Promise.all` 真·并发
+- 关键约束：所有任务**只读不可变输入**（原 markdown / article），不能依赖另一个任务的输出
+- 取舍：slug 不再读 LLM summary 而是 article.excerpt（Readability），tags 不再读 LLM 整理后的 markdown 而是原始 markdown — 质量微降，延迟从 sum(N) → max(N)
+
+**fallback 三大铁律**：
+1. LLM 调用从不抛异常出 capture/save（`classifyEnhanceError` 把 throw 转 `{ ok: false, reason }`）
+2. 任何字段 LLM 失败 → 用原始非 LLM 路径（meta tags / Readability excerpt / pinyin / raw markdown）
+3. formatMarkdown 输出长度 < 80% 输入视为 LLM 砍内容，丢弃 LLM 结果用原 markdown；输入超 8000 字时把 tail 直接拼回去保零损失
+
+**隐私边界**：API key 与 GitHub PAT 同等待遇（chrome.storage.local），请求直达用户配置的 endpoint，扩展自身无后端无遥测。
+
+### 4.8 SW 状态缓存
 
 SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.runtime.sendMessage` 维持长连接期间 SW 保活。
 
@@ -199,7 +242,7 @@ SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.run
 | 限制 | 原因 / 应对 |
 |---|---|
 | **GFM tables 在 linkedom 上崩溃** | 用 `node.rows[0]` 但 linkedom 不实现 `.rows`。已自写 `table-rule.ts` 绕开 |
-| **SW bundle 408KB（gzip 209KB）** | linkedom + turndown + pinyin-pro 占大头。可接受（SW startup 不频繁） |
+| **SW bundle 416KB（gzip 213KB）** | linkedom + turndown + pinyin-pro 占大头。可接受（SW startup 不频繁） |
 | **`[hidden]` 与作者 CSS 冲突** | `display: flex` 同优先级会胜过 `[hidden] { display: none }`。已在 popup/options.css 加 `[hidden] { display: none !important; }` |
 | **PROGRESS 事件可能晚于 sendResponse** | 用 `operationInFlight` 标志位守卫，任务结束后忽略晚到的 PROGRESS |
 | **chrome:// 等受限页面不能注入** | content script 不工作。pipeline 用 `isInjectable(url)` 拦截，给友好提示。**未来可加 offscreen document 兜底** |
@@ -222,8 +265,10 @@ SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.run
 | 加多仓库支持 | 改 `Settings` 类型为数组；options 加列表管理；popup 加仓库选择下拉 |
 | 加图片 base64 内嵌选项 | `src/lib/images/rewrite.ts` 加分支；options 加复选 |
 | 把 markdown 编辑器塞 popup | popup 引入 textarea / CodeMirror，提交时用编辑后的内容 |
-| 新的进度阶段 | `messaging/types.ts` 的 `ProgressStage` 加值 + popup `STAGE_LABEL` |
+| 新的进度阶段 | `messaging/types.ts` 的 `ProgressStage` 加值 + popup `STAGE_LABEL` + `STAGE_TO_STEP` 归到对应 wizard step |
 | 新的消息类型 | `messaging/types.ts` 的 `Request`/`Response` 联合 + `background/index.ts` 路由 + 对应 pipeline 函数 |
+| 加 LLM provider | 新建 `src/lib/llm/client-{name}.ts` 实现 `LLMClient` 接口；在 `client.ts` 工厂注册；`LLMProvider` union 加值；options 表单 select 加项 |
+| 加 LLM 任务 | `prompts.ts` 加 prompt + sanitize；`enhance.ts` 加 enhanceXxx；`pipeline.ts: collectEnabledTasks` 加分支；`Settings.llm.features` 加字段；options 表单加复选框 |
 
 ---
 
@@ -231,13 +276,15 @@ SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.run
 
 ```
 tests/unit/
-├── slug.test.ts     14 cases   slugify / buildArticlePath
-├── hash.test.ts     19 cases   SHA-256 / Content-Type → ext / 文件名冲突
-├── base64.test.ts    6 cases   ArrayBuffer → base64
-├── katex.test.ts     7 cases   .katex / .katex-display / MathJax 兼容
-└── tags.test.ts     23 cases   normalize / meta / OpenGraph / JSON-LD / 站点映射
-                     ──
-                     69 cases (vitest run)
+├── slug.test.ts             14 cases   slugify / buildArticlePath
+├── hash.test.ts             19 cases   SHA-256 / Content-Type → ext / 文件名冲突
+├── base64.test.ts            6 cases   ArrayBuffer → base64
+├── katex.test.ts             7 cases   .katex / .katex-display / MathJax 兼容
+├── tags.test.ts             23 cases   normalize / meta / OpenGraph / JSON-LD / 站点映射
+├── llm-parsers.test.ts      35 cases   parseTagsResponse / sanitizeSummary / sanitizeSlug / unwrapFencedMarkdown
+└── llm-client.test.ts       12 cases   OpenAI + Anthropic clients (200 / 401 / 超时 / shape 错)
+                             ───
+                            116 cases (vitest run)
 ```
 
 **未测试**：网络请求、Chrome API、UI 交互。这些靠手动端到端验证。

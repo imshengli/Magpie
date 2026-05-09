@@ -1,7 +1,7 @@
 # Magpie · AI 增强使用指南
 
 > **AI 增强**让你接入自己的大模型 API，让 LLM 帮你做一些"机械提取"做不好的事情。  
-> 本文是面向用户的使用手册。要看完整设计与路线图，去 [AI_ENHANCEMENTS_PLAN.md](./AI_ENHANCEMENTS_PLAN.md)。
+> 本文是面向用户的使用手册。要看完整设计与路线图，去 [AI_ENHANCEMENTS_PLAN.md](../design/AI_ENHANCEMENTS_PLAN.md)。
 
 ## 它能做什么
 

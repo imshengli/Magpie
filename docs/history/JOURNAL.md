@@ -175,6 +175,53 @@ Day 2 收尾后，0.3.0 在 GitHub 跑通了，本来想休息。但用户对 po
 
 ---
 
+## Day 4（2026-05-09）：options sidebar + AI Boost（v0.5 → v0.6）
+
+Day 4 一天里发了两个版本，从纯 UI 重构跨到接入大模型。
+
+### v0.5：options sidebar 布局
+
+把单页表单改造成左右两栏的 sidebar 形态（220px + 自适应 content），加 hash 路由 `#/settings` `#/guide` `#/feedback`。新增"使用引导"和"使用反馈"两个栏目：
+
+- **使用引导** 复用 onboarding 的 4 步内容但**阅读型**，第 3 步链 #/settings 不重复表单
+- **使用反馈** 是 3 张外链卡片（GitHub Issues / Discussions / Email）
+
+视觉上整个 1000px 卡片化（圆角 + 阴影 + overflow hidden），sidebar 浅灰背景，无中间 gap，背景色就是分区。默认路由保持 `#/settings`（老用户大概率改设置）。
+
+### v0.6：AI Boost（这个项目最大的一次扩展）
+
+让用户配自己的大模型 API（OpenAI 兼容 / Anthropic），LLM 帮 4 件事：自动提取 tags / 生成摘要 / 优化 slug / 整理 markdown。每个能力独立开关、调用失败静默 fallback。
+
+**架构演进**（按用户决策三阶段，最终合并发版）：
+
+1. **MVP（仅 tags）**：搭起整套基础设施 — 双 provider 客户端、设置 UI、调用闭环、fallback、进度反馈、i18n
+2. **加 summary**：复用基础设施，1 小时
+3. **加 slug + formatMarkdown**：扩展 prompts/parsers/enhance
+
+但实际跑下来体验非常顺，4 个能力一次 ship 到 v0.6.0 而不是分三个版本。
+
+**几个关键设计决策**：
+
+- **API key 与 GitHub PAT 同等待遇**：chrome.storage.local，永不向 Magpie 仓库或第三方发送
+- **prompt 跟 UI 语言**：中文 UI 给中文 prompt + 中文 tags，英文 UI 全英文。slug prompt 始终英文（让模型自己翻译标题）
+- **fallback 三铁律**：从不抛异常出 capture/save；任何字段失败用原路径；`enhanceFormatMarkdown` 输出 < 80% 输入视为 LLM 砍内容自动丢弃
+- **wizard 动态步骤**：AI 关 → 3 步、AI 开 → 4 步（提取 / **AI 增强** / 上传 / 结果）；AI 跑完回 extract done 让用户 review 再 [确认上传] [重新处理]
+- **并发优化**：4 个 LLM 调用从 4 段串行改 `Promise.all`，延迟从 sum(N) → max(N)。代价是 slug/tags 不能依赖 LLM summary 的输出（改读 article.excerpt / markdown 等不可变输入），质量微降但延迟省 50-70%
+
+**踩坑**：
+
+- Anthropic 浏览器直连必须带 `anthropic-dangerous-direct-browser-access: true` header，否则 API 拒绝
+- 早期 formatMarkdown prompt 不严格强调"不增删内容"，模型会偷懒做总结性输出。加 sanity check（输出长度 < 80% 输入丢弃）+ prompt 里黑名单/白名单方案后稳定
+- enhanceLastCapture 改并发后，`reportProgress` 的串行文案没法逐一展示。改成 `llm_processing` 单一 stage + `current/total` 计数报告 "AI 处理中 1/4 → 2/4 → ..."
+
+**沉淀**：
+
+- 把 LLM 当成"增强层"而不是"核心层"——所有 AI 失败都不能影响主流程的稳定。设计时就把 fallback 当成第一公民
+- 三阶段计划被合并发版，是因为 plan→implement 之间用户就能看到端到端体验，不需要等阶段 1 上线收集反馈再做阶段 2
+- 大重构（popup wizard、options sidebar、AI Boost）连续做时，docs 同步更新很重要——否则下一次回来翻文档找不到 LLM 模块的来历
+
+---
+
 ## 4. 关键设计决策（与权衡）
 
 | 决策 | 替代方案 | 为什么选这个 |
@@ -275,29 +322,32 @@ Day 2 收尾后，0.3.0 在 GitHub 跑通了，本来想休息。但用户对 po
 
 ---
 
-## 8. 项目当前状态（截至 2026-05-08）
+## 8. 项目当前状态（截至 2026-05-09）
 
 ```
 仓库:           git@github.com:imshengli/Magpie.git
 主分支:         main
-最新 tag:       v0.3.0
-版本号:         0.3.0
+最新 tag:       v0.6.0
+版本号:         0.6.0
 LICENSE:        MIT
 
-源代码:         32 文件，约 2500 行 TypeScript
-测试:           5 文件，69 个 vitest 单测全过
-构建产物:       ~408KB SW (gzip 209KB) + ~40KB content script
-依赖:           5 runtime + 9 dev
+源代码:         约 50 文件，约 4000 行 TypeScript
+测试:           7 文件，116 个 vitest 单测全过
+构建产物:       ~416KB SW (gzip 213KB) + ~40KB content script
+依赖:           5 runtime + 9 dev（无新增 — LLM 用原生 fetch）
 功能完成度:     MVP + 标签建议 + 中文翻译 + 进度条 + KaTeX + 三层兜底
-                + onboarding 4 步引导 + i18n 中英双语（带语言选择器）
-                + 自定义喜鹊图标
+                + onboarding 4 步引导 + i18n 中英双语
+                + popup wizard（动态 3/4 步 + 撒花 + sticky 按钮）
+                + options sidebar 布局（设置 / 引导 / 反馈三栏目 + hash 路由）
+                + AI Boost：双 provider（OpenAI/Anthropic）+ 4 能力（tags /
+                  summary / slug / formatMarkdown）+ 并发执行 + 静默 fallback
 工程化:         GitHub Actions 自动发版 + Dependabot + lockfile 守卫 +
-                CHANGELOG 自动生成 + 4 套文档体系
+                CHANGELOG 自动生成 + 5 套文档体系（含 AI Boost）
 ```
 
 ## 9. 还没做的事
 
-参考 `docs/PRODUCTIZATION.md` 第 4-5 波：
+参考 `docs/ops/PRODUCTIZATION.md` 第 4-5 波：
 - [#10] Web Store 5 张截图 + 文案
 - [#11] 提交 Chrome Web Store
 - [#12] Landing page (GitHub Pages)
@@ -309,7 +359,6 @@ LICENSE:        MIT
 ROADMAP 里的功能候选（按 ROI 排）：
 - 多仓库支持（按域名自动路由）
 - 自定义 slug 输入框
-- AI 摘要生成（Chrome 内置 Summarizer API）
 - 防盗链图片 Referer 处理
 - 历史记录（不太重要，GitHub commit 列表已经是完整历史）
 
@@ -319,10 +368,10 @@ ROADMAP 里的功能候选（按 ROI 排）：
 
 如果你 6 个月后回到这个项目：
 
-1. **第一站读 [ARCHITECTURE.md](./ARCHITECTURE.md)**——系统架构和模块边界
-2. **想加新功能查 [ROADMAP.md](./ROADMAP.md)**——已规划过的功能
+1. **第一站读 [ARCHITECTURE.md](../dev/ARCHITECTURE.md)**——系统架构和模块边界
+2. **想加新功能查 [ROADMAP.md](../dev/ROADMAP.md)**——已规划过的功能
 3. **想理解某段代码的历史决策查 [HISTORY.md](./HISTORY.md)**——按阶段的开发节点
-4. **想推上架查 [PRODUCTIZATION.md](./PRODUCTIZATION.md)**——剩余的产品化任务
+4. **想推上架查 [PRODUCTIZATION.md](../ops/PRODUCTIZATION.md)**——剩余的产品化任务
 5. **想重温为啥这么做查本文件**——决策、教训、协作模式
 
 **永远别忘了的几条**：

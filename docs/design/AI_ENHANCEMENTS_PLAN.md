@@ -1,7 +1,14 @@
 # Magpie · LLM 增强能力实施计划
 
-> 状态：已批准，待实施。  
-> 最后更新：2026-05-09
+> 状态：✅ **已交付到 v0.6.0**（4 能力 + 双 provider + 并发 + UI）。  
+> 最后更新：2026-05-09  
+> 用户文档见 [AI_ENHANCEMENTS.md](../user/AI_ENHANCEMENTS.md)，本文保留作为设计 + 决策的归档。
+
+## 实际交付与原计划差异
+
+- **3 阶段被合并为一次发布（v0.6.0）**：原计划 v0.6 仅做 tags（MVP），v0.7 加 summary，v0.8 加 slug + formatMarkdown。实际功能联调后体验良好，用户决定一次性 ship 全部 4 个能力
+- **新增"AI 步骤"作为独立 wizard 阶段**：popup 从 3 步动态变成 4 步（提取 / AI 增强 / 上传 / 结果），AI 跑完回 extract done 让用户 review/edit tags 再 [确认上传] / [重新处理]
+- **enhanceLastCapture 改为 Promise.all 并发**：4 个 LLM 调用从串行改并发，延迟从 sum(N) → max(N)，约省 50-70%；副作用：slug/tags 不再读 LLM summary 输出（读 article.excerpt / markdown 等不可变输入），质量微降但可接受
 
 ## 1. 目标
 
@@ -14,11 +21,11 @@
 | **slug** 命名 | 标题 + summary | kebab-case 英文 slug（替代 pinyin/translator） | save 阶段 |
 | **formatMarkdown** 整理 | 原 markdown | 修复表格/列表/空白的 markdown | capture 完成后 |
 
-按用户决策**分 3 阶段交付**：
+原计划**分 3 阶段交付**（最终合并为单一 v0.6.0 发布，见上）：
 
-- **阶段 1（MVP）**：仅 tags 一个能力，把基础设施一次走完（双 provider 客户端 / 设置 UI / 调用闭环 / fallback / 进度反馈 / i18n）
-- **阶段 2**：加 summary（复用基础设施，~1 天）
-- **阶段 3**：加 slug + formatMarkdown（~1-2 天）
+- ✅ **阶段 1（MVP）**：tags 能力 + 基础设施（双 provider 客户端 / 设置 UI / 调用闭环 / fallback / 进度反馈 / i18n）
+- ✅ **阶段 2**：summary（复用基础设施）
+- ✅ **阶段 3**：slug + formatMarkdown
 
 ## 2. 数据模型
 

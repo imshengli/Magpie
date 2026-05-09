@@ -4,9 +4,9 @@
 
 ## 开始
 
-1. 先看 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) 了解整体设计
-2. 再看 [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) 配开发环境
-3. 想做的事？翻 [docs/ROADMAP.md](./docs/ROADMAP.md) 或 [docs/PRODUCTIZATION.md](./docs/PRODUCTIZATION.md) 看是否已规划
+1. 先看 [docs/dev/ARCHITECTURE.md](./docs/dev/ARCHITECTURE.md) 了解整体设计
+2. 再看 [docs/dev/DEVELOPMENT.md](./docs/dev/DEVELOPMENT.md) 配开发环境
+3. 想做的事？翻 [docs/dev/ROADMAP.md](./docs/dev/ROADMAP.md) 或 [docs/ops/PRODUCTIZATION.md](./docs/ops/PRODUCTIZATION.md) 看是否已规划
 
 ## 开发流程
 

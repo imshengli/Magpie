@@ -31,7 +31,7 @@ Closes #<!-- issue number, if any -->
 
 ## Docs updated / 文档同步
 
-- [ ] `docs/ARCHITECTURE.md` updated if architecture / module map changed
-- [ ] `docs/HISTORY.md` appended if this is a meaningful milestone
-- [ ] `docs/ROADMAP.md` item moved to History (if completing a roadmap item)
+- [ ] `docs/dev/ARCHITECTURE.md` updated if architecture / module map changed
+- [ ] `docs/history/HISTORY.md` appended if this is a meaningful milestone
+- [ ] `docs/dev/ROADMAP.md` item moved to History (if completing a roadmap item)
 - [ ] `CHANGELOG.md` entry added (if user-facing change)

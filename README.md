@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Release](https://github.com/imshengli/Magpie/actions/workflows/release.yml/badge.svg)](https://github.com/imshengli/Magpie/actions/workflows/release.yml)
-[![Privacy](https://img.shields.io/badge/privacy-zero%20telemetry-success)](./docs/PRIVACY.md)
+[![Privacy](https://img.shields.io/badge/privacy-zero%20telemetry-success)](./docs/user/PRIVACY.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
 > **像喜鹊一样，把网上闪光的好东西叼回你的 GitHub 知识库。**
@@ -147,20 +147,24 @@ Magpie **不收集任何遥测**、不向任何第三方传数据。
 - 中文翻译用 Chrome 本地 Gemini Nano，文本不离开你的电脑
 - 无远程后端、无分析、无错误追踪
 
-详见 [PRIVACY.md](./docs/PRIVACY.md)（中英双语）。
+详见 [PRIVACY.md](./docs/user/PRIVACY.md)（中英双语）。
 
 ---
 
 ## 文档
 
+完整索引见 [docs/README.md](./docs/README.md)。常用入口：
+
 | 文件 | 用途 |
 |---|---|
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 系统架构、数据流、模块职责、关键决策 |
-| [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) | 本地开发、构建、测试、调试、发版 |
-| [docs/HISTORY.md](./docs/HISTORY.md) | 9 个开发阶段 + 增强版本演进日志 |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | 已知技术问题、未来功能扩展点 |
-| [docs/PRODUCTIZATION.md](./docs/PRODUCTIZATION.md) | 产品化路线图 |
-| [docs/PRIVACY.md](./docs/PRIVACY.md) | 隐私政策（中英双语） |
+| [docs/dev/ARCHITECTURE.md](./docs/dev/ARCHITECTURE.md) | 系统架构、数据流、模块职责、关键决策 |
+| [docs/dev/DEVELOPMENT.md](./docs/dev/DEVELOPMENT.md) | 本地开发、构建、测试、调试、发版 |
+| [docs/dev/ROADMAP.md](./docs/dev/ROADMAP.md) | 已知技术问题、未来功能扩展点 |
+| [docs/user/AI_ENHANCEMENTS.md](./docs/user/AI_ENHANCEMENTS.md) | AI 增强使用指南（配 LLM API） |
+| [docs/user/PRIVACY.md](./docs/user/PRIVACY.md) | 隐私政策（中英双语） |
+| [docs/history/HISTORY.md](./docs/history/HISTORY.md) | 9 个 MVP 阶段 + v0.2-v0.6 演进日志 |
+| [docs/history/JOURNAL.md](./docs/history/JOURNAL.md) | 项目纪事（叙事 + 决策 + 协作模式） |
+| [docs/ops/PRODUCTIZATION.md](./docs/ops/PRODUCTIZATION.md) | 产品化路线图（上架 / 截图 / 等） |
 | [CHANGELOG.md](./CHANGELOG.md) | 版本变更日志 |
 
 ---
@@ -168,7 +172,7 @@ Magpie **不收集任何遥测**、不向任何第三方传数据。
 ## FAQ
 
 **Q: 为什么没上架 Chrome Web Store？**
-A: 在做了，详见 [PRODUCTIZATION.md](./docs/PRODUCTIZATION.md) 里 #11。在那之前先用 unpacked 安装。
+A: 在做了，详见 [PRODUCTIZATION.md](./docs/ops/PRODUCTIZATION.md) 里 #11。在那之前先用 unpacked 安装。
 
 **Q: 我的 GitHub Token 安全吗？**
 A: 安全。Token 只存你本机的 `chrome.storage.local`，受 Chrome 沙盒保护，不上传到任何服务器。Magpie 完全开源，可自审。建议用 fine-grained PAT 仅授权目标仓库 + Contents 写权限。

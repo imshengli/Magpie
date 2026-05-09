@@ -10,7 +10,7 @@
 | # | 任务 | 优先级 | 工作量 | 状态 |
 |---|---|---|---|---|
 | 1 | 加 LICENSE 文件（MIT） | 🔴 必须 | 5 min | ✅ DONE (2026-05-08) |
-| 2 | 写隐私政策 `docs/PRIVACY.md` | 🔴 必须 | 30 min | ✅ DONE (2026-05-08) |
+| 2 | 写隐私政策 `docs/user/PRIVACY.md` | 🔴 必须 | 30 min | ✅ DONE (2026-05-08) |
 | 3 | GitHub Issue / PR 模板 | 🔴 必须 | 30 min | ✅ DONE (2026-05-08) |
 | 4 | CONTRIBUTING.md / CODE_OF_CONDUCT.md | 🟡 建议 | 30 min | ✅ DONE (2026-05-08) |
 | 5 | CHANGELOG.md（自动生成） | 🟡 建议 | 1 h | ✅ DONE (2026-05-08) |
@@ -45,7 +45,7 @@
 ### 2. 🔴 隐私政策
 **为什么**：Chrome Web Store **强制要求**有隐私政策 URL，没的话直接拒审。同时也是用户基本信任。
 
-**做什么**：写 `docs/PRIVACY.md`，至少覆盖：
+**做什么**：写 `docs/user/PRIVACY.md`，至少覆盖：
 - 收集什么数据（**Magpie 实际啥都不收集**）
 - 用户的 GitHub Token 存哪（**chrome.storage.local，仅本机**）
 - 数据传哪去（**只传到用户自己配置的 GitHub 仓库**）
@@ -53,7 +53,7 @@
 - 用户如何删除数据（卸载扩展即可）
 - 联系方式
 
-**验收**：可以通过公开 URL 访问，例如 `https://github.com/imshengli/Magpie/blob/main/docs/PRIVACY.md`。
+**验收**：可以通过公开 URL 访问，例如 `https://github.com/imshengli/Magpie/blob/main/docs/user/PRIVACY.md`。
 
 ---
 

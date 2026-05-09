@@ -1,9 +1,9 @@
 # 演进日志
 
-按时间从早到晚记录 9 个开发阶段 + 后续增强（v0.2 / v0.3 / 修复批次）。每条包含**新建/修改文件**、**关键决策**、**踩坑**。
+按时间从早到晚记录 9 个 MVP 阶段 + 后续增强（v0.2 / v0.3 / v0.4 / v0.5 / v0.6 / 修复批次）。每条包含**新建/修改文件**、**关键决策**、**踩坑**。
 
-> 想看当前架构的最新形态：[ARCHITECTURE.md](./ARCHITECTURE.md)
-> 想看未来要做什么：[ROADMAP.md](./ROADMAP.md)
+> 想看当前架构的最新形态：[ARCHITECTURE.md](../dev/ARCHITECTURE.md)
+> 想看未来要做什么：[ROADMAP.md](../dev/ROADMAP.md)
 
 ---
 
@@ -197,17 +197,73 @@ popup → CAPTURE_TAB → SW → chrome.tabs.sendMessage(tabId, EXTRACT)
 
 ---
 
+## v0.4：popup 重做为 wizard（2026-05-08 晚）
+
+**重构**：popup 从 "提取 / 保存" 双按钮 + 进度条改为 wizard 风格的 3 步骤（提取 → 上传 → 结果）。
+
+**关键决策**：
+- 用 `position: sticky; bottom: 0` 加 `margin: 0 -16px` 抵消 popup padding，让操作按钮稳稳贴底，内容多时滚动
+- 设置图标移到 header 右上角（inline SVG 齿轮 + hover 旋转 60°）
+- 提交成功撒花用纯 CSS（32 颗彩色粒子），不引第三方
+- "页面未响应" 错误特殊处理：识别 `err_no_response` 后按钮变 [刷新页面]，点击 `chrome.tabs.reload` + `window.close()`
+
+**踩坑**：sticky 元素 bottom: 0 是相对滚动容器的 padding-box，不是 viewport；需要给 panel--current 自身设 max-height + overflow-y: auto 才能触发 sticky
+
+---
+
+## v0.5：options 重做为 sidebar 布局（2026-05-09）
+
+**重构**：options 从单页表单改为左右两栏（220px sidebar + 自适应 content）+ hash 路由。
+
+**新增**：
+- 左侧导航：📖 使用引导 / ⚙ 设置 / 💬 使用反馈
+- "使用引导" 是阅读型的 4 步说明，不重复 onboarding 表单（第 3 步链 #/settings）
+- "使用反馈" 是 3 张外链卡片（GitHub Issues / Discussions / Email）
+- Hash 路由 `#/settings` `#/guide` `#/feedback`，刷新保留位置
+
+**关键决策**：
+- 整个 1000px 卡片化（圆角 + 阴影 + overflow hidden），sidebar 浅灰背景，无中间 gap 的纯背景色分区
+- 默认路由保持 `#/settings`（老用户大概率改设置而不是看引导）
+
+---
+
+## v0.6：AI Boost — LLM 增强能力（2026-05-09）
+
+**新增**：`src/lib/llm/`（types / client-openai / client-anthropic / client / prompts / parsers / enhance），22 个新单测。
+
+**模块**：双 provider 客户端（OpenAI 兼容 + Anthropic），4 个独立能力（tags / summary / slug / formatMarkdown），每个能力一个 feature 开关，调用失败静默 fallback。
+
+**架构**：
+- capture 阶段不动 LLM；新加 `ENHANCE_LLM` 消息触发 `enhanceLastCapture()`，按 features 跑 LLM
+- popup wizard 动态步骤：AI 关 → 3 步、AI 开 → 4 步（提取 / **AI 增强** / 上传 / 结果）
+- AI 跑完回 extract done 让用户 review/edit，按钮变 [确认上传] [重新处理]
+- 4 个 LLM 调用用 `Promise.all` 并发，延迟从 sum(N) → max(N)（节省 50-70%）
+- 副作用：slug/tags 不再读 LLM summary 输出，避免串行依赖；改读 article.excerpt / markdown 等不可变输入
+
+**关键决策**：
+- API key 与 GitHub PAT 同等待遇（chrome.storage.local，永不向第三方发送）
+- prompt 跟随 UI 语言（中/英），slug prompt 始终英文（让模型自己翻译）
+- formatMarkdown 输入 ≤ 8000 字硬上限；输出 < 80% 输入视为 LLM 砍内容自动 fallback；超出部分 tail 直接拼回去保零内容损失
+- Anthropic 浏览器直连需要 `anthropic-dangerous-direct-browser-access: true` header
+
+**踩坑**：
+- `enhanceFormatMarkdown` 输出长度 sanity check 必不可少：早期模型偶尔会"总结性"输出导致内容丢失
+- popup 的 wizard 动态 step 数要在 settings 加载/变化时调 `updateStepperVisibility()` 同步 ai dot 的 hidden
+
+---
+
 ## 测试统计变迁
 
 | 阶段 | 总用例数 |
 |---|---|
 | 阶段 5（slug） | 14 |
-| 阶段 6（hash）| 33 |
+| 阶段 6（hash） | 33 |
 | 阶段 8（base64） | 39 |
 | 阶段 9（katex） | 46 |
 | v0.2（tags） | 69 |
+| v0.6（llm parsers + clients） | **116** |
 
-最终 **69 个单测，5 个测试文件**，typecheck + build + test 全绿。
+最新 **116 个单测，7 个测试文件**，typecheck + build + test 全绿。
 
 ---
 
@@ -218,6 +274,9 @@ v0.1 MVP        阶段 1-9    完工后能跑端到端流程
 v0.2            标签自动建议
 v0.3            中文标题翻译
 v0.3.1          进度条 UI 修复
+v0.4            popup wizard + 撒花 + sticky 按钮 + 设置齿轮
+v0.5            options sidebar 布局 + hash 路由 + 使用引导/反馈栏目
+v0.6            AI Boost — LLM 增强（4 能力 + OpenAI/Anthropic 双 provider + 并发）
 ```
 
 每个版本都保持 build + test 通过，未引入 breaking change。
