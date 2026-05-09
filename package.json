@@ -1,6 +1,6 @@
 {
   "name": "magpie",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Magpie — collect web articles into your GitHub knowledge base, as clean Markdown",
   "private": true,
   "license": "MIT",
