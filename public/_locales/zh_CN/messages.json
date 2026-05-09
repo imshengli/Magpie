@@ -88,6 +88,14 @@
   "nav_ai": { "message": "AI 增强" },
   "nav_guide": { "message": "使用引导" },
   "nav_feedback": { "message": "使用反馈" },
+  "nav_about": { "message": "关于" },
+
+  "about_problem_title": { "message": "它解决什么问题" },
+  "about_problem_text_html": { "message": "<p>每天读到的好文章，关掉浏览器就忘了。</p><p><strong>Pocket / Instapaper / Notion</strong> 这类剪藏工具能帮你存内容，但代价是把数据锁在他们家的数据库里 —— 你不能 <code>grep</code> 它、不能用 <code>git</code> 给它做版本管理、不能在 Obsidian 里反向链接它，服务一旦关停或涨价你只能跟着走。</p>" },
+  "about_solution_title": { "message": "Magpie 的方案" },
+  "about_solution_text_html": { "message": "<p>点扩展图标 → 当前网页正文被提取成<strong>干净的 Markdown</strong>，原图本地化下载，一次性 commit 到你<strong>自己配置的 GitHub 仓库</strong>。</p><p>带标准 frontmatter（<code>title</code> / <code>source_url</code> / <code>tags</code> / <code>excerpt</code>），<strong>Obsidian / Hugo / Jekyll / VSCode 直接能用</strong>。</p><p>所有数据存在你的 repo 里。所有 token 存在你本机。Magpie 没有后端、不收集任何信息。可选的 AI 增强用你自己的 LLM API key 直连。</p>" },
+  "about_audience_title": { "message": "适合谁用" },
+  "about_audience_list_html": { "message": "<li>习惯用 <strong>GitHub / Obsidian / 静态博客</strong>做长期知识沉淀</li><li>想用 <strong>git</strong> 给笔记做版本管理 / 协作</li><li>信 “<strong>数据所有权 &gt; 编辑器华丽度</strong>”</li><li>不愿意把好内容交给“哪天就关了”的 SaaS</li>" },
 
   "ai_subtitle": { "message": "用大模型自动提取 tags、生成摘要、整理 markdown 等。配置后每个能力可独立开关。" },
   "ai_enable": { "message": "启用 AI 增强" },

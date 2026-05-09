@@ -9,10 +9,10 @@
     <div class="app">
       <!-- ─── Sidebar ──────────────────────────────────────────────── -->
       <aside class="sidebar">
-        <header class="sidebar__brand">
+        <a href="#/about" class="sidebar__brand" data-route="about">
           <img src="/icons/icon-128.png" alt="Magpie logo" width="36" height="36" />
           <h1 class="sidebar__name">Magpie</h1>
-        </header>
+        </a>
         <nav class="sidebar__nav" aria-label="Magpie">
           <a href="#/guide" class="nav-item" data-route="guide">
             <span class="nav-item__icon" aria-hidden="true">📖</span>
@@ -172,28 +172,6 @@
           </header>
 
           <article class="guide-step">
-            <h3 data-i18n="ob_welcome_title">…</h3>
-            <p class="guide-step__lead" data-i18n="ob_welcome_lead">…</p>
-            <div class="guide-cards">
-              <div class="guide-card">
-                <div class="guide-card__icon" aria-hidden="true">📥</div>
-                <h4 data-i18n="ob_card1_title">…</h4>
-                <p data-i18n="ob_card1_text">…</p>
-              </div>
-              <div class="guide-card">
-                <div class="guide-card__icon" aria-hidden="true">🔒</div>
-                <h4 data-i18n="ob_card2_title">…</h4>
-                <p data-i18n="ob_card2_text">…</p>
-              </div>
-              <div class="guide-card">
-                <div class="guide-card__icon" aria-hidden="true">🌐</div>
-                <h4 data-i18n="ob_card3_title">…</h4>
-                <p data-i18n="ob_card3_text">…</p>
-              </div>
-            </div>
-          </article>
-
-          <article class="guide-step">
             <h3 data-i18n="ob_step2_title">…</h3>
             <p class="guide-step__lead" data-i18n="ob_step2_lead">…</p>
 
@@ -268,6 +246,43 @@
               <span class="feedback-card__cta" data-i18n="feedback_email_cta">…</span>
             </a>
           </div>
+        </section>
+
+        <!-- ─── About view ─── -->
+        <section class="view" data-view="about">
+          <header class="view__header">
+            <h2 class="view__title" data-i18n="ob_welcome_title">…</h2>
+            <p class="view__subtitle" data-i18n="ob_welcome_lead">…</p>
+          </header>
+
+          <div class="guide-cards about-cards">
+            <div class="guide-card">
+              <div class="guide-card__icon" aria-hidden="true">📥</div>
+              <h4 data-i18n="ob_card1_title">…</h4>
+              <p data-i18n="ob_card1_text">…</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card__icon" aria-hidden="true">🔒</div>
+              <h4 data-i18n="ob_card2_title">…</h4>
+              <p data-i18n="ob_card2_text">…</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card__icon" aria-hidden="true">🌐</div>
+              <h4 data-i18n="ob_card3_title">…</h4>
+              <p data-i18n="ob_card3_text">…</p>
+            </div>
+          </div>
+
+          <article class="about-prose">
+            <h3 data-i18n="about_problem_title">…</h3>
+            <div data-i18n-html="about_problem_text_html">…</div>
+
+            <h3 data-i18n="about_solution_title">…</h3>
+            <div data-i18n-html="about_solution_text_html">…</div>
+
+            <h3 data-i18n="about_audience_title">…</h3>
+            <ul data-i18n-html="about_audience_list_html">…</ul>
+          </article>
         </section>
 
       </main>

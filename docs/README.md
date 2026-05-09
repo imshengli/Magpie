@@ -21,6 +21,7 @@
 
 | 文件 | 用途 |
 |---|---|
+| [design/DESIGN.md](./design/DESIGN.md) | **设计系统** —— 颜色/字体/间距/组件 token 化，给 AI 复刻 Magpie 风格用 |
 | [design/AI_ENHANCEMENTS_PLAN.md](./design/AI_ENHANCEMENTS_PLAN.md) | AI 增强能力的完整设计、模块结构、3 阶段任务分解、决策权衡 |
 
 ## 📚 history/ — 历史日志
@@ -44,5 +45,6 @@
 - **想加新功能** → 先翻 `dev/ROADMAP.md` 看是否已规划，再翻 `dev/ARCHITECTURE.md` 找扩展点
 - **想推产品化** → `ops/PRODUCTIZATION.md`，按推进顺序一件件做
 - **想理解某段代码为什么这么写** → `history/HISTORY.md` 找版本节点，或 `history/JOURNAL.md` 找叙事背景
+- **想加新 UI / 让 AI 复刻 Magpie 风格** → `design/DESIGN.md`
 - **想了解 AI 增强如何设计** → `design/AI_ENHANCEMENTS_PLAN.md`
 - **想了解隐私 / 数据流向** → `user/PRIVACY.md`

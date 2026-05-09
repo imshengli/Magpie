@@ -58,6 +58,14 @@ body {
   padding: 0 8px 14px;
   border-bottom: 1px solid rgba(127, 127, 127, 0.15);
   margin-bottom: 24px;
+  /* It's an <a> now — strip the default link styling. */
+  text-decoration: none;
+  color: inherit;
+  transition: opacity 0.15s ease;
+}
+
+.sidebar__brand:hover {
+  opacity: 0.75;
 }
 
 .sidebar__brand img {
@@ -202,7 +210,7 @@ body {
 
 .field__hint code {
   font-family: 'SF Mono', Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 4px;
   border-radius: 3px;
   background: rgba(127, 127, 127, 0.15);
@@ -263,7 +271,7 @@ body {
 }
 
 .features__soon {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.6;
   margin-left: 4px;
 }
@@ -293,7 +301,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 18px;
+  padding: 8px 16px;
   font-size: 13px;
   border: 1px solid rgba(127, 127, 127, 0.35);
   border-radius: 6px;
@@ -388,7 +396,7 @@ body {
 }
 
 .guide-card__icon {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
   margin-bottom: 8px;
 }
@@ -432,7 +440,7 @@ body {
 .guide-list {
   font-size: 13px;
   margin: 0 0 16px;
-  padding-left: 22px;
+  padding-left: 24px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -467,6 +475,56 @@ body {
 }
 
 /* ==========================================================================
+   About view — value proposition prose
+   ========================================================================== */
+
+.about-cards {
+  margin-bottom: 32px;
+}
+
+.about-prose {
+  font-size: 14px;
+  line-height: 1.7;
+  color: inherit;
+  max-width: 680px;
+}
+
+.about-prose h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 24px 0 8px;
+  letter-spacing: 0.01em;
+}
+
+.about-prose h3:first-child {
+  margin-top: 0;
+}
+
+.about-prose p {
+  margin: 0 0 12px;
+}
+
+.about-prose strong {
+  font-weight: 600;
+}
+
+.about-prose ul {
+  margin: 0 0 12px;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.about-prose code {
+  font-family: 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.15);
+}
+
+/* ==========================================================================
    Feedback view — three external-link cards
    ========================================================================== */
 
@@ -497,7 +555,7 @@ body {
 }
 
 .feedback-card__icon {
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1;
 }
 

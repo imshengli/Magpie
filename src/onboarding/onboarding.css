@@ -45,7 +45,7 @@ body {
 }
 
 .ob__brand {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.02em;
   margin: 0;
@@ -91,13 +91,13 @@ body {
 }
 
 .ob__title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .ob__lead {
-  font-size: 15px;
+  font-size: 14px;
   opacity: 0.75;
   line-height: 1.6;
 }
@@ -118,7 +118,7 @@ body {
 }
 
 .ob__card-icon {
-  font-size: 28px;
+  font-size: 24px;
   margin-bottom: 8px;
 }
 
@@ -145,7 +145,7 @@ body {
 }
 
 .ob__step-block h3 {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .ob__step-block p {
@@ -164,7 +164,7 @@ body {
 .ob__list--big {
   font-size: 14px;
   line-height: 2;
-  padding-left: 28px;
+  padding-left: 24px;
 }
 
 .ob__list li::marker {

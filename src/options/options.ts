@@ -23,8 +23,8 @@ applyI18n();
 
 // ─── Hash router ───────────────────────────────────────────────────────────
 
-type Route = 'settings' | 'ai' | 'guide' | 'feedback';
-const VALID_ROUTES: readonly Route[] = ['settings', 'ai', 'guide', 'feedback'] as const;
+type Route = 'about' | 'settings' | 'ai' | 'guide' | 'feedback';
+const VALID_ROUTES: readonly Route[] = ['about', 'settings', 'ai', 'guide', 'feedback'] as const;
 const DEFAULT_ROUTE: Route = 'settings';
 
 function parseRoute(): Route {

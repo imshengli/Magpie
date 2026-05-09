@@ -208,7 +208,9 @@ function updateExtractDoneActions(): void {
 
 // ─── Confetti ──────────────────────────────────────────────────────────────
 
-const CONFETTI_COLORS = ['#4caf50', '#42a5f5', '#ffca28', '#ef5350', '#ab47bc', '#26c6da'];
+// Magpie palette confetti: 主绿 + 暖琥珀 + 冷蓝。3 色比 6 色更克制，
+// 跟 UI 主色一致而不是"通用庆祝模板"。
+const CONFETTI_COLORS = ['#4caf50', '#ffc107', '#42a5f5'];
 
 function spawnConfetti(count = 32): void {
   const popupWidth = document.body.clientWidth || 380;

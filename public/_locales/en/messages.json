@@ -88,6 +88,14 @@
   "nav_ai": { "message": "AI Boost" },
   "nav_guide": { "message": "Guide" },
   "nav_feedback": { "message": "Feedback" },
+  "nav_about": { "message": "About" },
+
+  "about_problem_title": { "message": "What problem does it solve?" },
+  "about_problem_text_html": { "message": "<p>The good articles you read every day — gone from memory the moment you close the tab.</p><p><strong>Pocket / Instapaper / Notion</strong> let you save content, but the price is locking your data into their database — you can't <code>grep</code> it, you can't <code>git</code>-version it, you can't backlink it inside Obsidian, and the moment the service shuts down or hikes prices, you're stuck.</p>" },
+  "about_solution_title": { "message": "Magpie's approach" },
+  "about_solution_text_html": { "message": "<p>Click the toolbar icon → the current page's article gets extracted into <strong>clean Markdown</strong>, images are downloaded locally, and everything is committed atomically to <strong>your own GitHub repo</strong>.</p><p>Standard frontmatter (<code>title</code> / <code>source_url</code> / <code>tags</code> / <code>excerpt</code>) means <strong>Obsidian / Hugo / Jekyll / VSCode work out of the box</strong>.</p><p>All your data lives in your repo. All your tokens stay on your machine. Magpie has no backend and collects nothing. Optional AI Boost calls your own LLM endpoint directly.</p>" },
+  "about_audience_title": { "message": "Who's it for?" },
+  "about_audience_list_html": { "message": "<li>People who long-term sink knowledge into <strong>GitHub / Obsidian / static blogs</strong></li><li>People who want to <strong>git</strong>-version and collaborate on their notes</li><li>People who believe “<strong>data ownership &gt; editor flashiness</strong>”</li><li>People unwilling to hand great content to a SaaS that might shut down tomorrow</li>" },
 
   "ai_subtitle": { "message": "Use an LLM to extract tags, summarize articles, clean up markdown, and more. Each capability has its own switch." },
   "ai_enable": { "message": "Enable AI Boost" },

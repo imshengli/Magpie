@@ -58,7 +58,7 @@ body {
 }
 
 .popup__title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -109,7 +109,7 @@ body {
 .popup__config-label {
   display: block;
   opacity: 0.65;
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 2px;
 }
 
@@ -288,7 +288,7 @@ body {
 
 .stepper__check {
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   opacity: 0;
@@ -297,7 +297,7 @@ body {
 }
 
 .stepper__label {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.6;
   text-align: center;
   line-height: 1.2;
@@ -375,7 +375,7 @@ body {
 }
 
 .stepper__hint {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.65;
   text-align: center;
   font-family: 'SF Mono', Menlo, monospace;
@@ -459,7 +459,7 @@ body {
   background: rgba(229, 57, 53, 0.1);
   border-left-color: #e53935;
   font-family: 'SF Mono', Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 200px;
@@ -483,7 +483,7 @@ body {
 
 .popup__result-value {
   font-family: 'SF Mono', Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   text-align: right;
   word-break: break-all;
 }
@@ -499,7 +499,7 @@ body {
 }
 
 .popup__tags-label {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.7;
   font-weight: 600;
 }
@@ -524,7 +524,7 @@ body {
   border-radius: 12px;
   background: rgba(76, 175, 80, 0.18);
   color: #2e7d32;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -549,13 +549,13 @@ body {
 }
 
 .popup__tags-empty {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.5;
   font-style: italic;
 }
 
 .popup__tag-input {
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 8px;
   border-radius: 4px;
   border: 1px solid rgba(127, 127, 127, 0.3);
@@ -585,7 +585,7 @@ body {
   background: rgba(229, 57, 53, 0.1);
   border-left-color: #e53935;
   font-family: 'SF Mono', Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 180px;
@@ -610,7 +610,7 @@ body {
 
 .popup__save-value {
   font-family: 'SF Mono', Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   word-break: break-all;
 }
 
@@ -638,13 +638,13 @@ body {
   justify-content: space-between;
   padding: 8px 12px;
   background: rgba(127, 127, 127, 0.08);
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.85;
 }
 
 .popup__preview-body {
   font-family: 'SF Mono', Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   padding: 10px 12px;
   max-height: 240px;
