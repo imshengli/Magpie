@@ -181,6 +181,14 @@ body {
   z-index: 2;
 }
 
+.panel__action--row {
+  gap: 8px;
+}
+
+.panel__action--row .btn {
+  flex: 1;
+}
+
 @media (prefers-color-scheme: dark) {
   .panel__action {
     background: #1a1a1a;

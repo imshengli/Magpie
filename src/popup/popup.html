@@ -30,6 +30,10 @@
             <span class="stepper__dot"><span class="stepper__check">✓</span></span>
             <span class="stepper__label" data-i18n="step_extract">…</span>
           </li>
+          <li class="stepper__step" data-step="ai" hidden>
+            <span class="stepper__dot"><span class="stepper__check">✓</span></span>
+            <span class="stepper__label" data-i18n="step_ai">…</span>
+          </li>
           <li class="stepper__step" data-step="upload">
             <span class="stepper__dot"><span class="stepper__check">✓</span></span>
             <span class="stepper__label" data-i18n="step_upload">…</span>
@@ -77,8 +81,12 @@
             </div>
             <pre class="popup__preview-body" id="preview"></pre>
           </div>
-          <div class="panel__action">
+          <div class="panel__action panel__action--row">
+            <!-- Single button shown when AI Boost is OFF -->
             <button type="button" class="btn btn--primary" id="goSave" data-i18n="btn_save_to_github">…</button>
+            <!-- Two-button pair shown when AI Boost is ON -->
+            <button type="button" class="btn btn--primary" id="goAi" hidden data-i18n="btn_ai_enhance">…</button>
+            <button type="button" class="btn" id="skipAi" hidden data-i18n="btn_skip_ai">…</button>
           </div>
         </div>
 
@@ -91,7 +99,27 @@
 
       </section>
 
-      <!-- ─── Step 2: Upload (translate + resolve + upload + commit + ref) ─── -->
+      <!-- ─── Step 2: AI enhancement (only shown when AI Boost is enabled) ─── -->
+      <section class="panel" data-panel="ai">
+
+        <div class="panel__state" data-state="active">
+          <div class="panel__progress">
+            <span class="panel__spinner" aria-hidden="true"></span>
+            <span class="panel__progress-text" id="aiProgressText">…</span>
+          </div>
+        </div>
+
+        <div class="panel__state" data-state="error">
+          <div class="popup__result popup__result--err" id="aiError"></div>
+          <div class="panel__action panel__action--row">
+            <button type="button" class="btn btn--primary" id="retryAi" data-i18n="btn_retry">…</button>
+            <button type="button" class="btn" id="skipAiAfterError" data-i18n="btn_skip_ai">…</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ─── Step 3: Upload (translate + resolve + upload + commit + ref) ─── -->
       <section class="panel" data-panel="upload">
 
         <div class="panel__state" data-state="active">

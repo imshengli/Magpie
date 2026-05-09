@@ -22,6 +22,10 @@
             <span class="nav-item__icon" aria-hidden="true">⚙</span>
             <span class="nav-item__label" data-i18n="nav_settings">设置</span>
           </a>
+          <a href="#/ai" class="nav-item" data-route="ai">
+            <span class="nav-item__icon" aria-hidden="true">🤖</span>
+            <span class="nav-item__label" data-i18n="nav_ai">AI 增强</span>
+          </a>
           <a href="#/feedback" class="nav-item" data-route="feedback">
             <span class="nav-item__icon" aria-hidden="true">💬</span>
             <span class="nav-item__label" data-i18n="nav_feedback">使用反馈</span>
@@ -82,6 +86,83 @@
           </form>
 
           <section class="test-result" id="testResult" hidden></section>
+        </section>
+
+        <!-- ─── AI view ─── -->
+        <section class="view" data-view="ai">
+          <header class="view__header">
+            <h2 class="view__title" data-i18n="nav_ai">AI 增强</h2>
+            <p class="view__subtitle" data-i18n="ai_subtitle">用大模型自动提取 tags、生成摘要、整理 markdown 等。配置后每个能力可独立开关。</p>
+          </header>
+
+          <form class="form" id="llmForm" novalidate>
+            <label class="field field--inline">
+              <input type="checkbox" id="llmEnabled" name="llmEnabled" />
+              <span class="field__label-inline" data-i18n="ai_enable">启用 AI 增强</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label" data-i18n="ai_provider">Provider</span>
+              <select id="llmProvider" name="llmProvider">
+                <option value="openai" data-i18n="ai_provider_openai">OpenAI 兼容</option>
+                <option value="anthropic" data-i18n="ai_provider_anthropic">Anthropic</option>
+              </select>
+              <span class="field__hint" data-i18n="ai_hint_provider">OpenAI 兼容协议覆盖 OpenAI / DeepSeek / Kimi / SiliconFlow / Ollama 等。</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label" data-i18n="ai_base_url">Base URL</span>
+              <input id="llmBaseUrl" name="llmBaseUrl" type="text" autocomplete="off" />
+              <span class="field__hint" data-i18n="ai_hint_base_url">OpenAI: https://api.openai.com/v1 · DeepSeek: https://api.deepseek.com/v1 · Anthropic: https://api.anthropic.com</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label" data-i18n="ai_api_key">API Key</span>
+              <input id="llmApiKey" name="llmApiKey" type="password" autocomplete="off" />
+            </label>
+
+            <label class="field">
+              <span class="field__label" data-i18n="ai_model">Model</span>
+              <input id="llmModel" name="llmModel" type="text" autocomplete="off" />
+              <span class="field__hint" data-i18n="ai_hint_model">推荐：gpt-4o-mini / deepseek-chat / claude-haiku-4-5</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label" data-i18n="ai_timeout">超时（毫秒）</span>
+              <input id="llmTimeout" name="llmTimeout" type="number" min="1000" max="120000" step="1000" />
+            </label>
+
+            <fieldset class="features">
+              <legend class="features__legend" data-i18n="ai_features_section">启用功能</legend>
+              <label class="field field--inline">
+                <input type="checkbox" id="featTags" name="featTags" />
+                <span class="field__label-inline" data-i18n="ai_feature_tags">自动提取 tags</span>
+              </label>
+              <label class="field field--inline">
+                <input type="checkbox" id="featSummary" name="featSummary" />
+                <span class="field__label-inline" data-i18n="ai_feature_summary">自动生成摘要</span>
+              </label>
+              <label class="field field--inline">
+                <input type="checkbox" id="featSlug" name="featSlug" />
+                <span class="field__label-inline" data-i18n="ai_feature_slug">优化文章 slug</span>
+              </label>
+              <label class="field field--inline">
+                <input type="checkbox" id="featFormatMd" name="featFormatMd" />
+                <span class="field__label-inline" data-i18n="ai_feature_format_md">整理 markdown 格式</span>
+              </label>
+            </fieldset>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary" data-i18n="btn_save">保存</button>
+              <button type="button" class="btn" id="llmTest" data-i18n="btn_test_llm">测试连接</button>
+              <button type="button" class="btn" id="llmClear" data-i18n="btn_clear">清空</button>
+              <span class="status" id="llmStatus"></span>
+            </div>
+          </form>
+
+          <section class="test-result" id="llmTestResult" hidden></section>
+
+          <p class="ai-privacy" data-i18n="ai_privacy_notice">隐私提示：你的文章标题与摘要会发送到上方配置的 LLM 服务。Magpie 自身没有后端，不留存任何数据。</p>
         </section>
 
         <!-- ─── Guide view ─── -->

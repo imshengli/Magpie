@@ -1,5 +1,10 @@
-import { captureActiveTab, saveLastCapture } from './pipeline';
-import type { CaptureResponse, Request, SaveResponse } from '../lib/messaging/types';
+import { captureActiveTab, enhanceLastCapture, saveLastCapture } from './pipeline';
+import type {
+  CaptureResponse,
+  EnhanceLLMResponse,
+  Request,
+  SaveResponse,
+} from '../lib/messaging/types';
 import { describeError } from '../lib/util/error';
 import { initI18n } from '../lib/i18n';
 
@@ -24,6 +29,16 @@ chrome.runtime.onMessage.addListener((msg: Request, _sender, sendResponse) => {
       .catch((err: unknown) => {
         console.error('[Magpie] CAPTURE_TAB failed:', err);
         sendResponse({ ok: false, error: describeError(err) } satisfies CaptureResponse);
+      });
+    return true;
+  }
+  if (msg?.type === 'ENHANCE_LLM') {
+    i18nReady
+      .then(() => enhanceLastCapture())
+      .then((response) => sendResponse(response satisfies EnhanceLLMResponse))
+      .catch((err: unknown) => {
+        console.error('[Magpie] ENHANCE_LLM failed:', err);
+        sendResponse({ ok: false, error: describeError(err) } satisfies EnhanceLLMResponse);
       });
     return true;
   }

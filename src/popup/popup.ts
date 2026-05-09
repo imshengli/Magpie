@@ -1,5 +1,5 @@
 import { getSettings, onSettingsChanged } from '../lib/storage/settings';
-import { isConfigured, type Settings } from '../types/settings';
+import { isConfigured, isLLMEnabled, type Settings } from '../types/settings';
 import {
   hasChinese,
   isTranslatorAvailable,
@@ -9,6 +9,7 @@ import { applyI18n, initI18n, t } from '../lib/i18n';
 import type {
   CaptureResponse,
   CapturedArticle,
+  EnhanceLLMResponse,
   ProgressEvent,
   ProgressStage,
   SaveResponse,
@@ -33,15 +34,23 @@ const tagInput              = byId<HTMLInputElement>('tagInput');
 const previewEl             = byId<HTMLElement>('preview');
 const copyBtn               = byId<HTMLButtonElement>('copy');
 const goSaveBtn             = byId<HTMLButtonElement>('goSave');
+const goAiBtn               = byId<HTMLButtonElement>('goAi');
+const skipAiBtn             = byId<HTMLButtonElement>('skipAi');
 const extractErrorEl        = byId<HTMLElement>('extractError');
 const retryExtractBtn       = byId<HTMLButtonElement>('retryExtract');
 
-// Step 2: Upload
+// Step 2: AI (only present when AI Boost is enabled)
+const aiProgressText        = byId<HTMLElement>('aiProgressText');
+const aiErrorEl             = byId<HTMLElement>('aiError');
+const retryAiBtn            = byId<HTMLButtonElement>('retryAi');
+const skipAiAfterErrorBtn   = byId<HTMLButtonElement>('skipAiAfterError');
+
+// Step 3: Upload
 const uploadProgressText    = byId<HTMLElement>('uploadProgressText');
 const uploadErrorEl         = byId<HTMLElement>('uploadError');
 const retryUploadBtn        = byId<HTMLButtonElement>('retryUpload');
 
-// Step 3: Result
+// Step 4: Result
 const saveResultEl          = byId<HTMLElement>('saveResult');
 const captureAnotherBtn     = byId<HTMLButtonElement>('captureAnother');
 
@@ -57,12 +66,22 @@ let lastSettings: Settings | null = null;
 let lastArticle: CapturedArticle | null = null;
 let currentTags: string[] = [];
 let operationInFlight = false;
+/** Slug suggested by the LLM in the AI step — passed to save. */
+let aiSlugTitle: string | undefined;
+/** True once the AI step has run successfully — flips the action buttons
+ *  from [✨ AI 增强 / 跳过] to [✓ 确认上传 / ↺ 重新处理]. */
+let aiCompleted = false;
 
 const STAGE_LABEL: Record<ProgressStage, string> = {
   extracting:       t('prog_extracting'),
   fetching_images:  t('prog_fetching_images'),
   converting:       t('prog_converting'),
+  llm_processing:   t('prog_llm_processing'),
+  llm_format_md:    t('prog_llm_format_md'),
+  llm_summary:      t('prog_llm_summary'),
+  llm_tags:         t('prog_llm_tags'),
   translating:      t('prog_translating'),
+  llm_slug:         t('prog_llm_slug'),
   resolving_path:   t('prog_resolving_path'),
   uploading_blobs:  t('prog_uploading_blobs'),
   creating_tree:    t('prog_creating_tree'),
@@ -72,24 +91,25 @@ const STAGE_LABEL: Record<ProgressStage, string> = {
 
 // ─── Stepper + panels ──────────────────────────────────────────────────────
 //
-// 3 visible dots + 3 panels — backend's 9 stages collapse into:
-//   extract : extracting | fetching_images | converting
-//   upload  : translating | resolving_path | uploading_blobs
-//             | creating_tree | creating_commit | updating_ref   → 🎉
-//   result  : terminal display only (no backend stage)
+// Wizard has 3 or 4 steps depending on whether AI Boost is enabled:
+//   AI off : extract → upload → result
+//   AI on  : extract → ai → upload → result
 //
-// Only the current step's panel is visible; only the current sub-state
-// inside that panel is visible.
+// LLM stages all map to 'ai' (when AI Boost is on, they only fire after the
+// user clicks "AI 增强"; when AI is off, no LLM stages are emitted at all).
 
-type StepName  = 'extract' | 'upload' | 'result';
+type StepName  = 'extract' | 'ai' | 'upload' | 'result';
 type PanelState = 'pending' | 'active' | 'done' | 'error';
-
-const STEP_ORDER: StepName[] = ['extract', 'upload', 'result'];
 
 const STAGE_TO_STEP: Record<ProgressStage, Exclude<StepName, 'result'>> = {
   extracting:       'extract',
   fetching_images:  'extract',
   converting:       'extract',
+  llm_processing:   'ai',
+  llm_format_md:    'ai',
+  llm_summary:      'ai',
+  llm_tags:         'ai',
+  llm_slug:         'ai',
   translating:      'upload',
   resolving_path:   'upload',
   uploading_blobs:  'upload',
@@ -97,6 +117,16 @@ const STAGE_TO_STEP: Record<ProgressStage, Exclude<StepName, 'result'>> = {
   creating_commit:  'upload',
   updating_ref:     'upload',
 };
+
+function aiEnabled(): boolean {
+  return isLLMEnabled(lastSettings);
+}
+
+function stepOrder(): StepName[] {
+  return aiEnabled()
+    ? ['extract', 'ai', 'upload', 'result']
+    : ['extract', 'upload', 'result'];
+}
 
 function setStepperState(name: StepName, state: PanelState): void {
   const el = stepperEl.querySelector<HTMLElement>(`.stepper__step[data-step="${name}"]`);
@@ -109,6 +139,12 @@ function setStepperState(name: StepName, state: PanelState): void {
   if (state === 'active' || state === 'done' || state === 'error') {
     el.classList.add(`stepper__step--${state}`);
   }
+}
+
+/** Show or hide the AI stepper dot based on the current settings. */
+function updateStepperVisibility(): void {
+  const aiDot = stepperEl.querySelector<HTMLElement>('.stepper__step[data-step="ai"]');
+  if (aiDot) aiDot.hidden = !aiEnabled();
 }
 
 function showPanel(name: StepName): void {
@@ -132,15 +168,42 @@ function applyProgressText(stage: ProgressStage, current?: number, total?: numbe
     : `${label}…`;
   const step = STAGE_TO_STEP[stage];
   if (step === 'extract')      extractProgressText.textContent = text;
+  else if (step === 'ai')      aiProgressText.textContent      = text;
   else if (step === 'upload')  uploadProgressText.textContent  = text;
 }
 
 function resetWizard(): void {
-  STEP_ORDER.forEach((s) => setStepperState(s, 'pending'));
+  stepOrder().forEach((s) => setStepperState(s, 'pending'));
   setPanelState('extract', 'pending');
   showPanel('extract');
   lastArticle = null;
   currentTags = [];
+  aiSlugTitle = undefined;
+  aiCompleted = false;
+  updateExtractDoneActions();
+}
+
+/** Toggle the action-row buttons in the extract-done panel based on AI state.
+ *
+ * Three button modes:
+ *   AI off                    : [ Save to GitHub ]
+ *   AI on, AI step not yet run: [ ✨ AI Boost ]   [ Skip AI ]
+ *   AI on, AI step done       : [ ✓ Confirm save ] [ ↺ Re-run AI ]
+ */
+function updateExtractDoneActions(): void {
+  const ai = aiEnabled();
+  goSaveBtn.hidden = ai;
+  goAiBtn.hidden   = !ai;
+  skipAiBtn.hidden = !ai;
+  if (ai) {
+    if (aiCompleted) {
+      goAiBtn.textContent   = t('btn_confirm_save');
+      skipAiBtn.textContent = t('btn_redo_ai');
+    } else {
+      goAiBtn.textContent   = t('btn_ai_enhance');
+      skipAiBtn.textContent = t('btn_skip_ai');
+    }
+  }
 }
 
 // ─── Confetti ──────────────────────────────────────────────────────────────
@@ -188,10 +251,15 @@ function renderConfig(s: Settings): void {
     `;
   }
   refreshSaveButton();
+  updateExtractDoneActions();
+  updateStepperVisibility();
 }
 
 function refreshSaveButton(): void {
-  goSaveBtn.disabled = !(lastArticle && lastSettings && isConfigured(lastSettings));
+  const usable = !!(lastArticle && lastSettings && isConfigured(lastSettings));
+  goSaveBtn.disabled = !usable;
+  goAiBtn.disabled   = !usable;
+  skipAiBtn.disabled = !usable;
 }
 
 function renderArticle(a: CapturedArticle): void {
@@ -322,10 +390,6 @@ function truncate(text: string, max: number): string {
 let extractNeedsPageReload = false;
 
 function showExtractError(message: string): void {
-  // Special-case: the "no response" error means the content script never
-  // answered — usually a freshly-loaded page or one that's been idle long
-  // enough for the service worker to drop it. Refreshing the page is the
-  // only reliable fix.
   if (message === t('err_no_response')) {
     extractNeedsPageReload = true;
     extractErrorEl.textContent = t('hint_refresh_page');
@@ -342,11 +406,13 @@ function showExtractError(message: string): void {
 async function runExtract(): Promise<void> {
   showPanel('extract');
   setPanelState('extract', 'active');
+  // Reset all later steps to pending state
+  for (const s of stepOrder()) setStepperState(s, 'pending');
   setStepperState('extract', 'active');
-  setStepperState('upload',  'pending');
-  setStepperState('result',  'pending');
   extractProgressText.textContent = `${t('prog_extracting')}…`;
   operationInFlight = true;
+  aiSlugTitle = undefined;
+  aiCompleted = false;
   try {
     const response = (await chrome.runtime.sendMessage({ type: 'CAPTURE_TAB' })) as CaptureResponse;
     if (response.ok) {
@@ -354,6 +420,7 @@ async function runExtract(): Promise<void> {
       renderArticle(response.data);
       setStepperState('extract', 'done');
       setPanelState('extract', 'done');
+      updateExtractDoneActions();
     } else {
       showExtractError(response.error);
     }
@@ -372,6 +439,63 @@ async function reloadActiveTab(): Promise<void> {
   }
 }
 
+/**
+ * Run the LLM enhancement chain. On success the popup's lastArticle /
+ * currentTags are refreshed from the LLM-enriched article and we hop back
+ * to the extract-done panel so the user can review (and edit tags) before
+ * confirming the save. The button row is rewritten to [✓ Confirm save] /
+ * [↺ Re-run AI].
+ */
+async function runEnhanceAi(): Promise<void> {
+  if (!lastArticle) return;
+  showPanel('ai');
+  setPanelState('ai', 'active');
+  setStepperState('ai', 'active');
+  aiProgressText.textContent = `${t('panel_ai_active')}`;
+  operationInFlight = true;
+  try {
+    const response = (await chrome.runtime.sendMessage({ type: 'ENHANCE_LLM' })) as EnhanceLLMResponse;
+    if (response.ok) {
+      // Refresh popup state from the LLM-enriched article so save uses it.
+      aiSlugTitle = response.data.slugTitle;
+      aiCompleted = true;
+      renderArticle(response.data.article);
+      setStepperState('ai', 'done');
+      // Hop back to the extract-done panel for the user's review/confirm.
+      showPanel('extract');
+      setPanelState('extract', 'done');
+      updateExtractDoneActions();
+    } else {
+      aiErrorEl.textContent = response.error;
+      setStepperState('ai', 'error');
+      setPanelState('ai', 'error');
+    }
+  } catch (err) {
+    aiErrorEl.textContent = err instanceof Error ? err.message : String(err);
+    setStepperState('ai', 'error');
+    setPanelState('ai', 'error');
+  } finally {
+    operationInFlight = false;
+  }
+}
+
+/**
+ * Slug derivation with two tiers (LLM is now handled in the AI step):
+ *   1. aiSlugTitle from the AI step (if present)
+ *   2. Chrome Translator for Chinese titles
+ *   3. undefined → background falls back to pinyin / sanitize
+ */
+async function deriveSlugTitle(): Promise<string | undefined> {
+  if (!lastArticle) return undefined;
+  if (aiSlugTitle) return aiSlugTitle;
+  if (hasChinese(lastArticle.title) && isTranslatorAvailable()) {
+    uploadProgressText.textContent = `${t('prog_translating')}…`;
+    const translated = await translateChineseToEnglish(lastArticle.title);
+    if (translated) return translated;
+  }
+  return undefined;
+}
+
 async function runSave(): Promise<void> {
   if (!lastArticle) return;
   showPanel('upload');
@@ -380,11 +504,7 @@ async function runSave(): Promise<void> {
   uploadProgressText.textContent = `${t('panel_uploading')}`;
   operationInFlight = true;
   try {
-    let slugTitle: string | undefined;
-    if (hasChinese(lastArticle.title) && isTranslatorAvailable()) {
-      uploadProgressText.textContent = `${t('prog_translating')}…`;
-      slugTitle = (await translateChineseToEnglish(lastArticle.title)) ?? undefined;
-    }
+    const slugTitle = await deriveSlugTitle();
     uploadProgressText.textContent = `${t('prog_resolving_path')}…`;
     const response = (await chrome.runtime.sendMessage({
       type: 'SAVE_TO_GITHUB',
@@ -428,8 +548,23 @@ retryExtractBtn.addEventListener('click', () => {
 });
 
 goSaveBtn.addEventListener('click', () => { void runSave(); });
-retryUploadBtn.addEventListener('click', () => { void runSave(); });
 
+// goAi/skipAi flip behavior depending on aiCompleted:
+//   not yet run → goAi runs AI,  skipAi saves directly
+//   already ran → goAi confirms save, skipAi re-runs AI
+goAiBtn.addEventListener('click',   () => {
+  if (aiCompleted) void runSave();
+  else             void runEnhanceAi();
+});
+skipAiBtn.addEventListener('click', () => {
+  if (aiCompleted) void runEnhanceAi();
+  else             void runSave();
+});
+
+retryAiBtn.addEventListener('click',          () => { void runEnhanceAi(); });
+skipAiAfterErrorBtn.addEventListener('click', () => { void runSave(); });
+
+retryUploadBtn.addEventListener('click', () => { void runSave(); });
 captureAnotherBtn.addEventListener('click', () => { resetWizard(); });
 
 tagInput.addEventListener('keydown', (event) => {

@@ -38,7 +38,12 @@ export type ProgressStage =
   | 'extracting'
   | 'fetching_images'
   | 'converting'
+  | 'llm_processing'
+  | 'llm_format_md'
+  | 'llm_summary'
+  | 'llm_tags'
   | 'translating'
+  | 'llm_slug'
   | 'resolving_path'
   | 'uploading_blobs'
   | 'creating_tree'
@@ -55,12 +60,21 @@ export interface ProgressEvent {
 export type Request =
   | { type: 'CAPTURE_TAB' }
   | { type: 'EXTRACT' }
+  | { type: 'ENHANCE_LLM' }
   | { type: 'SAVE_TO_GITHUB'; tags: string[]; slugTitle?: string };
 
 export type Response<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
+export interface EnhanceLLMResult {
+  /** The article after LLM updates (markdown / excerpt / frontmatter / tags). */
+  article: CapturedArticle;
+  /** The LLM-generated slug if the slug feature ran successfully. */
+  slugTitle?: string;
+}
+
 export type CaptureResponse = Response<CapturedArticle>;
 export type ExtractResponse = Response<ExtractedArticle>;
+export type EnhanceLLMResponse = Response<EnhanceLLMResult>;
 export type SaveResponse = Response<SaveResult>;

@@ -213,6 +213,73 @@ body {
   text-decoration: none;
 }
 
+/* Inline (checkbox / radio) field */
+.field--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.field--inline input[type="checkbox"],
+.field--inline input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #4caf50;
+}
+
+.field--inline.field--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.field--inline.field--disabled input {
+  cursor: not-allowed;
+}
+
+.field__label-inline {
+  font-size: 13px;
+  user-select: none;
+}
+
+/* Features fieldset (LLM AI view) */
+.features {
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 8px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.features__legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.features__soon {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-left: 4px;
+}
+
+/* AI privacy notice block */
+.ai-privacy {
+  margin-top: 16px;
+  padding: 10px 14px;
+  font-size: 12px;
+  background: rgba(255, 193, 7, 0.10);
+  border-left: 3px solid #ffc107;
+  border-radius: 4px;
+  line-height: 1.6;
+  opacity: 0.95;
+}
+
 .actions {
   display: flex;
   align-items: center;

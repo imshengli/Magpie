@@ -1,6 +1,13 @@
 import { getSettings, saveSettings, clearSettings } from '../lib/storage/settings';
-import { EMPTY_SETTINGS, type Settings } from '../types/settings';
+import {
+  EMPTY_SETTINGS,
+  EMPTY_LLM_SETTINGS,
+  type Settings,
+  type LLMSettings,
+  type LLMProvider,
+} from '../types/settings';
 import { testConnection, type ConnectionResult } from '../lib/github/test-connection';
+import { createClient as createLLMClient } from '../lib/llm/client';
 import {
   applyI18n,
   initI18n,
@@ -16,8 +23,8 @@ applyI18n();
 
 // ─── Hash router ───────────────────────────────────────────────────────────
 
-type Route = 'settings' | 'guide' | 'feedback';
-const VALID_ROUTES: readonly Route[] = ['settings', 'guide', 'feedback'] as const;
+type Route = 'settings' | 'ai' | 'guide' | 'feedback';
+const VALID_ROUTES: readonly Route[] = ['settings', 'ai', 'guide', 'feedback'] as const;
 const DEFAULT_ROUTE: Route = 'settings';
 
 function parseRoute(): Route {
@@ -165,4 +172,170 @@ testBtn.addEventListener('click', async () => {
   }
 });
 
-void getSettings().then(fillForm);
+// ─── LLM (AI Boost) form ───────────────────────────────────────────────────
+
+const llmForm           = document.getElementById('llmForm')       as HTMLFormElement;
+const llmEnabledEl      = document.getElementById('llmEnabled')    as HTMLInputElement;
+const llmProviderEl     = document.getElementById('llmProvider')   as HTMLSelectElement;
+const llmBaseUrlEl      = document.getElementById('llmBaseUrl')    as HTMLInputElement;
+const llmApiKeyEl       = document.getElementById('llmApiKey')     as HTMLInputElement;
+const llmModelEl        = document.getElementById('llmModel')      as HTMLInputElement;
+const llmTimeoutEl      = document.getElementById('llmTimeout')    as HTMLInputElement;
+const featTagsEl        = document.getElementById('featTags')      as HTMLInputElement;
+const featSummaryEl     = document.getElementById('featSummary')   as HTMLInputElement;
+const featSlugEl        = document.getElementById('featSlug')      as HTMLInputElement;
+const featFormatMdEl    = document.getElementById('featFormatMd')  as HTMLInputElement;
+const llmTestBtn        = document.getElementById('llmTest')       as HTMLButtonElement;
+const llmClearBtn       = document.getElementById('llmClear')      as HTMLButtonElement;
+const llmStatusEl       = document.getElementById('llmStatus')     as HTMLSpanElement;
+const llmTestResultEl   = document.getElementById('llmTestResult') as HTMLElement;
+
+const PROVIDER_DEFAULTS: Record<LLMProvider, { baseUrl: string; model: string }> = {
+  openai:    { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  anthropic: { baseUrl: 'https://api.anthropic.com', model: 'claude-haiku-4-5' },
+};
+
+function readLLMForm(): LLMSettings {
+  const provider = (llmProviderEl.value as LLMProvider);
+  const timeout = Number.parseInt(llmTimeoutEl.value, 10);
+  return {
+    enabled:  llmEnabledEl.checked,
+    provider,
+    baseUrl:  llmBaseUrlEl.value.trim(),
+    apiKey:   llmApiKeyEl.value.trim(),
+    model:    llmModelEl.value.trim(),
+    timeoutMs: Number.isFinite(timeout) && timeout >= 1000 ? timeout : EMPTY_LLM_SETTINGS.timeoutMs,
+    features: {
+      tags:           featTagsEl.checked,
+      summary:        featSummaryEl.checked,
+      slug:           featSlugEl.checked,
+      formatMarkdown: featFormatMdEl.checked,
+    },
+  };
+}
+
+function fillLLMForm(llm: LLMSettings | undefined): void {
+  const v = llm ?? EMPTY_LLM_SETTINGS;
+  llmEnabledEl.checked  = v.enabled;
+  llmProviderEl.value   = v.provider;
+  llmBaseUrlEl.value    = v.baseUrl;
+  llmApiKeyEl.value     = v.apiKey;
+  llmModelEl.value      = v.model;
+  llmTimeoutEl.value    = String(v.timeoutMs);
+  featTagsEl.checked     = v.features.tags;
+  featSummaryEl.checked  = v.features.summary;
+  featSlugEl.checked     = v.features.slug;
+  featFormatMdEl.checked = v.features.formatMarkdown;
+}
+
+function validateLLM(s: LLMSettings): string | null {
+  if (!s.enabled) return null;
+  if (!s.baseUrl) return t('validate_llm_base_url_required');
+  if (!s.apiKey)  return t('validate_llm_api_key_required');
+  if (!s.model)   return t('validate_llm_model_required');
+  try {
+    new URL(s.baseUrl);
+  } catch { return t('validate_llm_base_url_invalid'); }
+  return null;
+}
+
+function flashLLM(message: string, kind: 'ok' | 'err'): void {
+  llmStatusEl.textContent = message;
+  llmStatusEl.className = `status status--${kind}`;
+  window.setTimeout(() => {
+    llmStatusEl.textContent = '';
+    llmStatusEl.className = 'status';
+  }, 2400);
+}
+
+llmProviderEl.addEventListener('change', () => {
+  // When switching providers, prefill defaults only if the user hasn't
+  // typed anything custom yet — don't clobber an existing baseUrl/model.
+  const provider = llmProviderEl.value as LLMProvider;
+  const def = PROVIDER_DEFAULTS[provider];
+  if (!llmBaseUrlEl.value.trim() || isAnyDefaultBaseUrl(llmBaseUrlEl.value.trim())) {
+    llmBaseUrlEl.value = def.baseUrl;
+  }
+  if (!llmModelEl.value.trim() || isAnyDefaultModel(llmModelEl.value.trim())) {
+    llmModelEl.value = def.model;
+  }
+});
+
+function isAnyDefaultBaseUrl(v: string): boolean {
+  return Object.values(PROVIDER_DEFAULTS).some((d) => d.baseUrl === v);
+}
+function isAnyDefaultModel(v: string): boolean {
+  return Object.values(PROVIDER_DEFAULTS).some((d) => d.model === v);
+}
+
+llmForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const llm = readLLMForm();
+  const err = validateLLM(llm);
+  if (err) { flashLLM(err, 'err'); return; }
+  const current = await getSettings();
+  await saveSettings({ ...current, llm });
+  flashLLM(t('btn_saved'), 'ok');
+});
+
+llmClearBtn.addEventListener('click', async () => {
+  fillLLMForm(EMPTY_LLM_SETTINGS);
+  llmTestResultEl.hidden = true;
+  const current = await getSettings();
+  // Strip llm key entirely so the next save returns to the "no LLM" state
+  const { llm: _drop, ...rest } = current;
+  void _drop;
+  await saveSettings(rest as Settings);
+  flashLLM(t('btn_cleared'), 'ok');
+});
+
+llmTestBtn.addEventListener('click', async () => {
+  const llm = readLLMForm();
+  // For testing, force enabled=true regardless of checkbox so the user
+  // can ping without committing the toggle.
+  const probeLlm: LLMSettings = { ...llm, enabled: true };
+  const err = validateLLM(probeLlm);
+  if (err) { flashLLM(err, 'err'); return; }
+
+  const client = createLLMClient(probeLlm);
+  if (!client) { flashLLM(t('ai_test_fail_other', ['no client']), 'err'); return; }
+
+  llmTestBtn.disabled = true;
+  llmTestBtn.textContent = t('btn_testing');
+  llmTestResultEl.hidden = false;
+  llmTestResultEl.className = 'test-result';
+  llmTestResultEl.textContent = t('opt_test_connecting');
+  try {
+    const r = await client.ping();
+    if (r.ok) {
+      llmTestResultEl.className = 'test-result test-result--ok';
+      llmTestResultEl.innerHTML = `
+        <div><strong>${t('ai_test_ok', [escapeHtml(probeLlm.model)])}</strong></div>
+        <div class="test-result__row">
+          <span class="test-result__key">${t('ai_test_reply')}</span>
+          <span class="test-result__value">${escapeHtml(r.reply)}</span>
+        </div>`;
+    } else {
+      llmTestResultEl.className = 'test-result test-result--err';
+      llmTestResultEl.textContent = describeLLMError(r.reason, r.message, r.status);
+    }
+  } finally {
+    llmTestBtn.disabled = false;
+    llmTestBtn.textContent = t('btn_test_llm');
+  }
+});
+
+function describeLLMError(reason: string, message: string, status?: number): string {
+  switch (reason) {
+    case 'auth':    return t('ai_test_fail_auth');
+    case 'timeout': return t('ai_test_fail_timeout');
+    case 'network': return t('ai_test_fail_network', [message]);
+    case 'http':    return t('ai_test_fail_http', [String(status ?? '?'), message]);
+    default:        return t('ai_test_fail_other', [message]);
+  }
+}
+
+void getSettings().then((s) => {
+  fillForm(s);
+  fillLLMForm(s.llm);
+});
