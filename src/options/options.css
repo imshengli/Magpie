@@ -109,10 +109,22 @@ body {
 }
 
 .nav-item__icon {
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 18px;
-  text-align: center;
-  line-height: 1;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.nav-item__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nav-item--active .nav-item__icon {
+  opacity: 1;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -530,7 +542,7 @@ body {
 
 .feedback-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
@@ -579,3 +591,4 @@ body {
   font-weight: 500;
   margin-top: 4px;
 }
+
