@@ -55,17 +55,11 @@ function unwrap(payload) {
   return [];
 }
 
-// Pull all posts, paginating if needed. Featurebase paginates via `?page=N`
-// or a cursor — we try a generic loop and stop when a page returns < limit.
+// Featurebase /v2/posts rejects `?page=N` (Validation error). It accepts
+// `limit=N`; an unknown cap is used internally. 200 is plenty for Magpie's
+// roadmap; bump if ever needed and switch to cursor pagination.
 async function fetchAllPosts() {
-  const all = [];
-  for (let page = 1; page <= 20; page++) {
-    const r = unwrap(await fb(`/v2/posts?page=${page}&limit=50`));
-    if (r.length === 0) break;
-    all.push(...r);
-    if (r.length < 50) break;
-  }
-  return all;
+  return unwrap(await fb('/v2/posts?limit=200'));
 }
 
 function postStatusName(post) {
