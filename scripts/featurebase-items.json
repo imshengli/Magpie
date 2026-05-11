@@ -1,0 +1,113 @@
+{
+  "$schema": "Data file consumed by scripts/seed-featurebase.mjs.",
+  "$note": "Status string is matched case-insensitively against your Featurebase post-statuses by name. Adjust if your statuses are named differently.",
+  "items": [
+    {
+      "title": "AI Boost — LLM-powered tags / summary / slug / markdown cleanup",
+      "status": "Done",
+      "content": "<p>Plug in your own OpenAI-compatible / Anthropic LLM endpoint. Four independent capabilities, each with its own switch and silent fallback.</p><ul><li>Auto-extract tags from full article content</li><li>Auto-generate 1-2 sentence summary into frontmatter excerpt</li><li>Optimize article slug (LLM → Translator → pinyin three-tier fallback)</li><li>Clean up converted markdown formatting</li></ul><p>Released in v0.6.0. Concurrent execution via Promise.all (~50-70% faster than sequential).</p>"
+    },
+    {
+      "title": "Image Hosting — push images to your S3-compatible bucket",
+      "status": "Done",
+      "content": "<p>Push images to your own S3 / R2 / Aliyun OSS / Tencent COS / MinIO bucket instead of into the GitHub repo. Article repos stay text-only.</p><ul><li>Pure-TS AWS Signature V4 (Web Crypto API), no SDK</li><li>Verified against AWS docs known-answer test</li><li>Date-prefixed keys: pathPrefix/YYYY/MM/DD/sha8.ext</li><li>Failed uploads silently fall back to GitHub repo</li><li>Test Upload button to verify CORS + credentials</li></ul><p>Released in v0.7.0.</p>"
+    },
+    {
+      "title": "Capture wizard — 3-step / 4-step adaptive flow",
+      "status": "Done",
+      "content": "<p>Popup wizard restructure: Extract → (AI Boost?) → Upload → Result. Dynamic step count based on whether AI Boost is enabled. AI step output flows back to extract-done for review before [Confirm save] / [Re-run AI].</p><p>Sticky action button at panel bottom stays visible when content scrolls. Confetti on commit success (3-color brand palette).</p><p>Released across v0.4.0 and v0.6.0.</p>"
+    },
+    {
+      "title": "Options page — sidebar layout with Settings / AI / Image Hosting / Guide / Feedback tabs",
+      "status": "Done",
+      "content": "<p>Sidebar navigation, hash routing (#/settings, #/ai, #/images, #/guide, #/feedback, #/about). 1000px fixed-width card layout. Click brand logo opens About page with project value proposition.</p><p>Released in v0.5.0 and refined through v0.7.0.</p>"
+    },
+    {
+      "title": "Bilingual i18n (Chinese / English) with language switcher",
+      "status": "Done",
+      "content": "<p>Custom i18n implementation that lets users override Chrome's UI language pin. All UI strings have zh_CN + en variants. About 200+ keys.</p><p>Released in v0.3.0.</p>"
+    },
+    {
+      "title": "Onboarding flow — 4-step welcome wizard on first install",
+      "status": "Done",
+      "content": "<p>Auto-opens after install: Welcome → Prepare GitHub repo + PAT → Configure + test connection → Done. Form re-uses settings + testConnection from options page.</p><p>Released in v0.3.0.</p>"
+    },
+    {
+      "title": "Tag auto-suggestion from page metadata",
+      "status": "Done",
+      "content": "<p>Auto-extract tags from OpenGraph / JSON-LD / meta keywords / site-mapping rules. Editable chip UI in popup.</p><p>Released in v0.2.</p>"
+    },
+    {
+      "title": "Chinese title translation for English slug (Gemini Nano)",
+      "status": "Done",
+      "content": "<p>Uses Chrome's built-in Translator API (Gemini Nano, on-device, free, private). Three-tier fallback: Translator → pinyin → sanitize. Frontmatter title keeps the original; only the folder slug becomes English.</p><p>Released in v0.3.</p>"
+    },
+
+    {
+      "title": "History list — show recently saved articles in popup",
+      "status": "Planned",
+      "content": "<p>Add a tab to popup showing the most recent 20 saved articles: slug + time + commit URL. Lets users quickly revisit what they captured.</p><p><strong>Implementation sketch:</strong></p><ul><li>New <code>src/lib/storage/history.ts</code> with chrome.storage.local ring buffer (20 entries)</li><li>Push <code>{ slug, title, url, commitSha, savedAt }</code> after each successful save</li><li>Popup gains a tab toggle, new pane renders the list</li></ul>"
+    },
+    {
+      "title": "Multi-repo support — pick destination repo when saving",
+      "status": "Planned",
+      "content": "<p>Right now Magpie commits to a single configured repo. Many users want: tech articles → repo A, life notes → repo B. Pick at save time via dropdown.</p><p><strong>Implementation sketch:</strong></p><ul><li>Settings becomes Settings[] + defaultRepoIndex</li><li>Options page gains a repo list manager (add/edit/delete)</li><li>Popup gains a repo dropdown next to Save button</li><li>Optional: auto-route by URL hostname</li></ul>"
+    },
+    {
+      "title": "Custom slug input — edit folder name before save",
+      "status": "Planned",
+      "content": "<p>Add an editable input in popup showing the current slug (pre-filled with translation/pinyin result). Lets users override when the auto-generated slug isn't satisfying.</p><p>Implementation: popup adds an input, SAVE_TO_GITHUB message gains <code>customSlug?: string</code> field.</p>"
+    },
+
+    {
+      "title": "Hot-link image handling — add Referer header to fetch",
+      "status": "Under Review",
+      "content": "<p>Some CDNs (WeChat, JianShu, etc.) reject image requests without a matching Referer header → image download fails with 403. Currently Magpie keeps the remote URL on failure; ideally we should retry with a forged Referer.</p><p>Implementation: use <code>chrome.declarativeNetRequest</code> to dynamically add <code>Referer: &lt;source_url&gt;</code> on image fetches. Retry once on 403.</p>"
+    },
+    {
+      "title": "Offline retry queue for failed saves",
+      "status": "Under Review",
+      "content": "<p>Network drop or GitHub timeout currently means the article is lost (only cached briefly in SW memory). Queue failed saves to chrome.storage and retry when network comes back.</p><p><strong>Trade-off:</strong> serializing image bytes to storage is heavy — may need to chunk or cap. Estimated medium effort.</p>"
+    },
+    {
+      "title": "Restricted-page fallback via offscreen document",
+      "status": "Under Review",
+      "content": "<p>chrome:// / extension:// / Web Store pages can't be content-script injected, so Magpie can't capture them. Workaround: have the SW fetch the page URL into an offscreen document and run Readability there.</p><p>Implementation: new src/offscreen/, manifest gains \"offscreen\" permission. Chrome 109+.</p>"
+    },
+    {
+      "title": "KaTeX preview rendering in popup",
+      "status": "Under Review",
+      "content": "<p>Currently the popup preview shows raw <code>$...$</code> math expressions. Render them visually for a better preview experience.</p><p>Implementation: popup imports the katex library, applies it to preview textContent.</p>"
+    },
+    {
+      "title": "Multi-page collation — combine related articles into one capture",
+      "status": "Under Review",
+      "content": "<p>Pick 3+ related articles across tabs and combine them into a single markdown file (with section headings per source) committed in one go. Useful for building \"reading collections\" or topic digests.</p>"
+    },
+    {
+      "title": "Custom frontmatter fields",
+      "status": "Under Review",
+      "content": "<p>Let users define their own frontmatter schema in options (e.g. <code>category</code>, <code>status: draft</code>, custom enums). Currently the schema is hard-coded.</p>"
+    },
+    {
+      "title": "Per-domain custom turndown rules",
+      "status": "Under Review",
+      "content": "<p>Some sites have unique HTML structures (callout boxes, code blocks with line-numbers, etc.) that need custom turndown rules to convert cleanly. Let users register rules per hostname in options.</p><p>Implementation: <code>siteRules: Record&lt;hostname, RuleConfig[]&gt;</code> in settings; turndown picks up rules matching <code>article.sourceUrl</code>.</p>"
+    },
+    {
+      "title": "PR mode — open a pull request instead of pushing directly",
+      "status": "Under Review",
+      "content": "<p>For users who want to review before merging into main: each save creates a new branch + opens a PR rather than push to main directly.</p><p>Implementation: options gains a \"direct push / open PR\" toggle; git-data.ts gains createBranch + createPullRequest; pipeline branches by config.</p>"
+    },
+    {
+      "title": "Chrome Web Store listing",
+      "status": "Under Review",
+      "content": "<p>Currently Magpie ships as an unpacked extension via GitHub Releases. Goal: get it on the Chrome Web Store for one-click install.</p><p><strong>Blockers:</strong> need 5 screenshots (1280×800), promo image (440×280), description text in EN+ZH, justification for each permission, and the $5 one-time developer registration. Review takes 3-7 days.</p>"
+    },
+    {
+      "title": "Edge Add-ons + Firefox listings",
+      "status": "Under Review",
+      "content": "<p>Edge runs Chromium MV3 — should accept the same zip with minimal changes. Firefox needs <code>browser.*</code> namespace bridging via webextension-polyfill and SW differences testing.</p>"
+    }
+  ]
+}
