@@ -14,6 +14,8 @@ import { buildFrontmatter } from '../lib/convert/frontmatter';
 import { preprocessKatex } from '../lib/convert/katex';
 import { fetchAllImages, type FetchedImage, type FetchOutcome } from '../lib/images/fetch';
 import { rewriteImageSrc } from '../lib/images/rewrite';
+import { uploadToS3 } from '../lib/images/upload-s3';
+import { pLimit } from '../lib/util/concurrency';
 import { describeError } from '../lib/util/error';
 import { arrayBufferToBase64 } from '../lib/util/base64';
 import { buildArticlePath } from '../lib/slug/sanitize';
@@ -22,6 +24,7 @@ import {
   isConfigured,
   isLLMEnabled,
   isLLMFeatureEnabled,
+  isS3HostingEnabled,
   type Settings,
 } from '../types/settings';
 import { GitHubClient, describeGitHubError } from '../lib/github/client';
@@ -37,6 +40,7 @@ import { getActiveLang, t } from '../lib/i18n';
 
 const FETCH_CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 15_000;
+const UPLOAD_CONCURRENCY = 4;
 
 interface CaptureCache {
   article: CapturedArticle;
@@ -142,7 +146,10 @@ function buildFiles(
     encoding: 'utf-8',
     content: document,
   };
-  const imageFiles: FileToCommit[] = images.map((img) => ({
+  // Only commit images that did NOT make it to external hosting.
+  // hostingUrl-marked images live on the user's S3/CDN now.
+  const localImages = images.filter((img) => !img.hostingUrl);
+  const imageFiles: FileToCommit[] = localImages.map((img) => ({
     path: `${folderPath}/${img.relativePath}`,
     encoding: 'base64',
     content: arrayBufferToBase64(img.bytes),
@@ -159,6 +166,14 @@ async function processArticle(
     timeoutMs: FETCH_TIMEOUT_MS,
     onProgress: (completed, total) => reportProgress('fetching_images', completed, total),
   });
+
+  // Optional: upload images to external hosting (S3-compatible) so the
+  // GitHub commit only has to carry markdown. Failed uploads silently
+  // fall back to in-repo storage — capture must NEVER break.
+  const settings = await getSettings();
+  if (isS3HostingEnabled(settings) && outcome.successes.length > 0) {
+    await uploadImagesToHosting(outcome.successes, settings);
+  }
 
   reportProgress('converting');
   const doc = parseContentHtml(article.contentHtml);
@@ -317,7 +332,57 @@ function collectEnabledTasks(
 }
 
 function buildUrlMap(successes: FetchedImage[]): Map<string, string> {
-  return new Map(successes.map((s) => [s.originalUrl, s.relativePath]));
+  // hostingUrl wins when set (S3 upload succeeded), else the local
+  // in-repo path (image gets committed via buildFiles).
+  return new Map(successes.map((s) => [s.originalUrl, s.hostingUrl ?? s.relativePath]));
+}
+
+async function uploadImagesToHosting(
+  images: FetchedImage[],
+  settings: Settings,
+): Promise<void> {
+  const cfg = settings.imageHosting?.s3;
+  if (!cfg) return;
+  const total = images.length;
+  const limit = pLimit(UPLOAD_CONCURRENCY);
+  let completed = 0;
+  // All images in this capture share one date prefix. Using local timezone
+  // matches the article folder convention (articles/YYYY-MM-DD-...).
+  const datePrefix = buildDatePrefix(new Date());
+  reportProgress('uploading_to_hosting', 0, total);
+  await Promise.all(
+    images.map((img) =>
+      limit(async () => {
+        const key = `${datePrefix}/${img.filename}`;
+        const result = await uploadToS3(
+          key,
+          img.bytes,
+          img.contentType || 'application/octet-stream',
+          cfg,
+        );
+        if (result.ok) {
+          img.hostingUrl = result.url;
+        } else {
+          console.warn(
+            '[Magpie] S3 upload failed, falling back to repo for',
+            img.originalUrl,
+            result.reason,
+            result.message,
+          );
+        }
+        completed++;
+        reportProgress('uploading_to_hosting', completed, total);
+      }),
+    ),
+  );
+}
+
+/** "YYYY/MM/DD" using the local timezone — matches article folder dates. */
+function buildDatePrefix(date: Date): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${yyyy}/${mm}/${dd}`;
 }
 
 function buildStats(outcome: FetchOutcome): ImageStats {

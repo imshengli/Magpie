@@ -7,6 +7,7 @@
 | 文件 | 用途 |
 |---|---|
 | [user/AI_ENHANCEMENTS.md](./user/AI_ENHANCEMENTS.md) | **AI 增强使用指南** —— 配置 LLM API、推荐模型、隐私说明、常见错误 |
+| [user/IMAGE_HOSTING.md](./user/IMAGE_HOSTING.md) | **图床使用指南** —— 配置 S3/R2/OSS/COS、CORS 设置、常见错误 |
 | [user/PRIVACY.md](./user/PRIVACY.md) | 隐私政策（中英双语） |
 
 ## 🛠 dev/ — 给开发者 / 接手者看的

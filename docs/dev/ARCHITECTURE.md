@@ -25,8 +25,9 @@
 │  ┌─────────────────────────────────────────────────┐ │
 │  │  background/pipeline.ts                          │ │
 │  │                                                  │ │
-│  │  CAPTURE:  extract → fetch images → katex       │ │
-│  │            → rewrite img src → turndown         │ │
+│  │  CAPTURE:  extract → fetch images                │ │
+│  │            → upload to S3? (if hosting enabled) │ │
+│  │            → katex → rewrite img src → turndown │ │
 │  │            → cache { article, images } in mem   │ │
 │  │                                                  │ │
 │  │  ENHANCE:  Promise.all(                          │ │
@@ -90,7 +91,9 @@ magpie/
 │   │   ├── images/
 │   │   │   ├── fetch.ts        # 并发下载 + 超时
 │   │   │   ├── hash.ts         # SHA-256 + Content-Type → ext
-│   │   │   └── rewrite.ts      # DOM 改 <img src> 为本地相对路径
+│   │   │   ├── rewrite.ts      # DOM 改 <img src> 为本地路径或图床 URL
+│   │   │   ├── sign-s3.ts      # AWS Signature V4 (Web Crypto API)
+│   │   │   └── upload-s3.ts    # PUT 到 S3 兼容 bucket + 测试连接
 │   │   ├── llm/                # AI Boost — 可选 LLM 增强（v0.6+）
 │   │   │   ├── types.ts        # LLMClient / LLMRequest / EnhanceResult
 │   │   │   ├── client.ts       # createClient(settings.llm) 工厂
@@ -112,7 +115,7 @@ magpie/
 │   └── types/
 │       ├── settings.ts
 │       └── turndown-plugin-gfm.d.ts
-├── tests/unit/                 # 7 个测试文件，116 个用例
+├── tests/unit/                 # 8 个测试文件，149 个用例
 ├── docs/                       # 本文档体系
 ├── package.json / tsconfig.json / vite.config.ts
 └── README.md
@@ -227,7 +230,35 @@ interface LLMClient {
 
 **隐私边界**：API key 与 GitHub PAT 同等待遇（chrome.storage.local），请求直达用户配置的 endpoint，扩展自身无后端无遥测。
 
-### 4.8 SW 状态缓存
+### 4.8 图床 (Image Hosting) 架构（v0.7+）
+
+可选的图床层，**完全 opt-in**，不影响核心 capture/save 流程。把图片从 GitHub 仓库外移，文章 repo 体积大幅缩小。
+
+**模块边界**：
+- `src/lib/images/sign-s3.ts` 纯函数：AWS Signature V4 算法（Web Crypto API 实现 HMAC-SHA256），约 200 行，可复用于任何 S3 兼容服务
+- `src/lib/images/upload-s3.ts` 高层 API：PUT 包装 + 错误分类 + URL 拼接 + 测试上传
+- `pipeline.ts: uploadImagesToHosting()` 编排：在 `fetchAllImages` 之后并发上传到 S3（`Promise.all` + pLimit 4），结果写回 `FetchedImage.hostingUrl`
+- `buildUrlMap()` 优先 hostingUrl 否则 relativePath；`buildFiles()` 过滤掉已 hosting 的图，只 commit 落地的图
+
+**协议覆盖**：
+- AWS S3 / Cloudflare R2 / 阿里云 OSS / 腾讯云 COS / MinIO / Backblaze B2 / Wasabi
+- **始终 path-style URL**：`<endpoint>/<bucket>/<pathPrefix><key>`。virtual-hosted style 需要 per-provider 检测，复杂度收益不成正比
+- 用户填 6 个字段：endpoint / region / bucket / accessKeyId / secretAccessKey / (可选 pathPrefix + publicUrlBase)
+
+**签名策略**：
+- 浏览器端做 V4 签名，Access Key 与 GitHub PAT 同等待遇放 `chrome.storage.local`
+- 不引入 aws4fetch / aws-sdk 等第三方库（200 行 V4 vs 大型 SDK 维护负担）
+- known-answer test：用 AWS 官方文档样本验证签名正确（`tests/unit/sign-s3.test.ts`）
+
+**fallback 铁律**：
+1. 任一图上传失败 → `console.warn` + 该图回退到 GitHub 同仓库路径（写到 `buildFiles` 的 commit 列表）
+2. 所有图都失败 → 退化到旧的"全部 in-repo"行为，等价于关闭图床
+3. 上传失败**绝不抛异常**出 `processArticle`，capture / save 流程不受任何影响
+
+**CORS 障碍**：
+浏览器扩展 PUT 到 S3 endpoint 触发 OPTIONS 预检。所有 S3 服务都需要给 bucket 配 CORS 允许 `chrome-extension://*` origin。这是用户最常见的踩坑点 → [docs/user/IMAGE_HOSTING.md](../user/IMAGE_HOSTING.md) 单独写了详细的 per-provider CORS 配置指南。
+
+### 4.9 SW 状态缓存
 
 SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.runtime.sendMessage` 维持长连接期间 SW 保活。
 
@@ -269,6 +300,7 @@ SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.run
 | 新的消息类型 | `messaging/types.ts` 的 `Request`/`Response` 联合 + `background/index.ts` 路由 + 对应 pipeline 函数 |
 | 加 LLM provider | 新建 `src/lib/llm/client-{name}.ts` 实现 `LLMClient` 接口；在 `client.ts` 工厂注册；`LLMProvider` union 加值；options 表单 select 加项 |
 | 加 LLM 任务 | `prompts.ts` 加 prompt + sanitize；`enhance.ts` 加 enhanceXxx；`pipeline.ts: collectEnabledTasks` 加分支；`Settings.llm.features` 加字段；options 表单加复选框 |
+| 加图床 provider | `src/lib/images/upload-{name}.ts` 实现 upload + test；`Settings.imageHosting` 加 provider 类型；options 表单加 select 项；pipeline `uploadImagesToHosting` 按 provider 分发 |
 
 ---
 
@@ -282,9 +314,11 @@ tests/unit/
 ├── katex.test.ts             7 cases   .katex / .katex-display / MathJax 兼容
 ├── tags.test.ts             23 cases   normalize / meta / OpenGraph / JSON-LD / 站点映射
 ├── llm-parsers.test.ts      35 cases   parseTagsResponse / sanitizeSummary / sanitizeSlug / unwrapFencedMarkdown
-└── llm-client.test.ts       12 cases   OpenAI + Anthropic clients (200 / 401 / 超时 / shape 错)
+├── llm-client.test.ts       12 cases   OpenAI + Anthropic clients (200 / 401 / 超时 / shape 错)
+└── sign-s3.test.ts          33 cases   AWS V4 signature (含 AWS 官方文档 known-answer)
+                                        + composeKey / composePutUrl / composePublicUrl
                              ───
-                            116 cases (vitest run)
+                            149 cases (vitest run)
 ```
 
 **未测试**：网络请求、Chrome API、UI 交互。这些靠手动端到端验证。

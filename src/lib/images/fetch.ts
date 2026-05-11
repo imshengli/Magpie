@@ -12,6 +12,10 @@ export interface FetchedImage {
   fullHash: string;
   filename: string;
   relativePath: string;
+  /** Filled by the S3 upload step in pipeline when image hosting is on.
+   *  When present, buildUrlMap uses it instead of relativePath, and the
+   *  image is excluded from the GitHub commit. */
+  hostingUrl?: string;
 }
 
 export interface FetchFailure {

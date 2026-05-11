@@ -37,6 +37,7 @@ export interface SaveResult {
 export type ProgressStage =
   | 'extracting'
   | 'fetching_images'
+  | 'uploading_to_hosting'
   | 'converting'
   | 'llm_processing'
   | 'llm_format_md'

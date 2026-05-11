@@ -2,12 +2,17 @@ import { getSettings, saveSettings, clearSettings } from '../lib/storage/setting
 import {
   EMPTY_SETTINGS,
   EMPTY_LLM_SETTINGS,
+  EMPTY_S3_HOSTING,
   type Settings,
   type LLMSettings,
   type LLMProvider,
+  type ImageHostingSettings,
+  type ImageHostingProvider,
+  type S3HostingSettings,
 } from '../types/settings';
 import { testConnection, type ConnectionResult } from '../lib/github/test-connection';
 import { createClient as createLLMClient } from '../lib/llm/client';
+import { testS3Connection } from '../lib/images/upload-s3';
 import {
   applyI18n,
   initI18n,
@@ -23,8 +28,8 @@ applyI18n();
 
 // ─── Hash router ───────────────────────────────────────────────────────────
 
-type Route = 'about' | 'settings' | 'ai' | 'guide' | 'feedback';
-const VALID_ROUTES: readonly Route[] = ['about', 'settings', 'ai', 'guide', 'feedback'] as const;
+type Route = 'about' | 'settings' | 'ai' | 'images' | 'guide' | 'feedback';
+const VALID_ROUTES: readonly Route[] = ['about', 'settings', 'ai', 'images', 'guide', 'feedback'] as const;
 const DEFAULT_ROUTE: Route = 'settings';
 
 function parseRoute(): Route {
@@ -335,7 +340,158 @@ function describeLLMError(reason: string, message: string, status?: number): str
   }
 }
 
+// ─── Image hosting form ───────────────────────────────────────────────────
+
+const imagesForm           = document.getElementById('imagesForm')          as HTMLFormElement;
+const imagesProviderEl     = document.getElementById('imagesProvider')      as HTMLSelectElement;
+const s3FieldsetEl         = document.getElementById('s3Fieldset')          as HTMLFieldSetElement;
+const s3EndpointEl         = document.getElementById('s3Endpoint')          as HTMLInputElement;
+const s3RegionEl           = document.getElementById('s3Region')            as HTMLInputElement;
+const s3BucketEl           = document.getElementById('s3Bucket')            as HTMLInputElement;
+const s3AccessKeyEl        = document.getElementById('s3AccessKey')         as HTMLInputElement;
+const s3SecretKeyEl        = document.getElementById('s3SecretKey')         as HTMLInputElement;
+const s3PathPrefixEl       = document.getElementById('s3PathPrefix')        as HTMLInputElement;
+const s3PublicUrlBaseEl    = document.getElementById('s3PublicUrlBase')     as HTMLInputElement;
+const imagesTestBtn        = document.getElementById('imagesTest')          as HTMLButtonElement;
+const imagesClearBtn       = document.getElementById('imagesClear')         as HTMLButtonElement;
+const imagesStatusEl       = document.getElementById('imagesStatus')        as HTMLSpanElement;
+const imagesTestResultEl   = document.getElementById('imagesTestResult')    as HTMLElement;
+
+function readS3Form(): S3HostingSettings {
+  return {
+    endpoint:        s3EndpointEl.value.trim(),
+    region:          s3RegionEl.value.trim(),
+    bucket:          s3BucketEl.value.trim(),
+    accessKeyId:     s3AccessKeyEl.value.trim(),
+    secretAccessKey: s3SecretKeyEl.value.trim(),
+    pathPrefix:      s3PathPrefixEl.value.trim() || undefined,
+    publicUrlBase:   s3PublicUrlBaseEl.value.trim() || undefined,
+  };
+}
+
+function readImagesForm(): ImageHostingSettings {
+  const provider = imagesProviderEl.value as ImageHostingProvider;
+  return provider === 's3'
+    ? { provider, s3: readS3Form() }
+    : { provider };
+}
+
+function fillImagesForm(hosting: ImageHostingSettings | undefined): void {
+  const provider = hosting?.provider ?? 'github';
+  imagesProviderEl.value = provider;
+  const s = hosting?.s3 ?? EMPTY_S3_HOSTING;
+  s3EndpointEl.value      = s.endpoint;
+  s3RegionEl.value        = s.region;
+  s3BucketEl.value        = s.bucket;
+  s3AccessKeyEl.value     = s.accessKeyId;
+  s3SecretKeyEl.value     = s.secretAccessKey;
+  s3PathPrefixEl.value    = s.pathPrefix ?? '';
+  s3PublicUrlBaseEl.value = s.publicUrlBase ?? '';
+  toggleS3Fieldset();
+}
+
+function toggleS3Fieldset(): void {
+  s3FieldsetEl.hidden = imagesProviderEl.value !== 's3';
+}
+
+function validateS3(s: S3HostingSettings): string | null {
+  if (!s.endpoint) return t('validate_s3_endpoint_required');
+  if (!s.region)   return t('validate_s3_region_required');
+  if (!s.bucket)   return t('validate_s3_bucket_required');
+  if (!s.accessKeyId)     return t('validate_s3_access_key_required');
+  if (!s.secretAccessKey) return t('validate_s3_secret_key_required');
+  try { new URL(s.endpoint); }
+  catch { return t('validate_s3_endpoint_invalid'); }
+  if (s.publicUrlBase) {
+    try { new URL(s.publicUrlBase); }
+    catch { return t('validate_s3_public_url_invalid'); }
+  }
+  return null;
+}
+
+function flashImages(message: string, kind: 'ok' | 'err'): void {
+  imagesStatusEl.textContent = message;
+  imagesStatusEl.className = `status status--${kind}`;
+  window.setTimeout(() => {
+    imagesStatusEl.textContent = '';
+    imagesStatusEl.className = 'status';
+  }, 2400);
+}
+
+imagesProviderEl.addEventListener('change', toggleS3Fieldset);
+
+imagesForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const hosting = readImagesForm();
+  if (hosting.provider === 's3') {
+    const err = validateS3(hosting.s3!);
+    if (err) { flashImages(err, 'err'); return; }
+  }
+  const current = await getSettings();
+  await saveSettings({ ...current, imageHosting: hosting });
+  flashImages(t('btn_saved'), 'ok');
+});
+
+imagesClearBtn.addEventListener('click', async () => {
+  fillImagesForm({ provider: 'github' });
+  imagesTestResultEl.hidden = true;
+  const current = await getSettings();
+  const { imageHosting: _drop, ...rest } = current;
+  void _drop;
+  await saveSettings(rest as Settings);
+  flashImages(t('btn_cleared'), 'ok');
+});
+
+imagesTestBtn.addEventListener('click', async () => {
+  const hosting = readImagesForm();
+  if (hosting.provider !== 's3' || !hosting.s3) {
+    flashImages(t('images_test_need_s3'), 'err');
+    return;
+  }
+  const err = validateS3(hosting.s3);
+  if (err) { flashImages(err, 'err'); return; }
+
+  imagesTestBtn.disabled = true;
+  imagesTestBtn.textContent = t('btn_testing');
+  imagesTestResultEl.hidden = false;
+  imagesTestResultEl.className = 'test-result';
+  imagesTestResultEl.textContent = t('opt_test_connecting');
+  try {
+    const r = await testS3Connection(hosting.s3);
+    if (r.ok) {
+      imagesTestResultEl.className = 'test-result test-result--ok';
+      imagesTestResultEl.innerHTML = `
+        <div><strong>${t('images_test_ok')}</strong></div>
+        <div class="test-result__row">
+          <span class="test-result__key">${t('images_test_url')}</span>
+          <span class="test-result__value"><a class="popup__save-link" href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${escapeHtml(r.url)}</a></span>
+        </div>
+        <div class="test-result__row">
+          <span class="test-result__key"></span>
+          <span class="test-result__value">${t('images_test_hint_delete')}</span>
+        </div>`;
+    } else {
+      imagesTestResultEl.className = 'test-result test-result--err';
+      imagesTestResultEl.textContent = describeS3Error(r.reason, r.message, r.status);
+    }
+  } finally {
+    imagesTestBtn.disabled = false;
+    imagesTestBtn.textContent = t('btn_test_upload');
+  }
+});
+
+function describeS3Error(reason: string, message: string, status?: number): string {
+  switch (reason) {
+    case 'auth':    return t('images_test_fail_auth');
+    case 'timeout': return t('images_test_fail_timeout');
+    case 'network': return t('images_test_fail_network', [message]);
+    case 'http':    return t('images_test_fail_http', [String(status ?? '?'), message]);
+    default:        return t('images_test_fail_other', [message]);
+  }
+}
+
 void getSettings().then((s) => {
   fillForm(s);
   fillLLMForm(s.llm);
+  fillImagesForm(s.imageHosting);
 });

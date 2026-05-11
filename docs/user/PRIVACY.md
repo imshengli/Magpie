@@ -1,7 +1,7 @@
 # Privacy Policy / 隐私政策
 
-> Last updated: 2026-05-09
-> 最后更新：2026-05-09
+> Last updated: 2026-05-10
+> 最后更新：2026-05-10
 
 ---
 
@@ -42,6 +42,18 @@ When AI Boost is enabled:
 - **Requests go directly from your browser to the endpoint you configured.** Magpie has no backend; nothing is routed through us.
 - **What is sent**: the article title and a truncated excerpt (≤ 2000 chars for tags) — never your API key to anyone other than the endpoint you configured.
 - **You can disable it at any time** in the AI Boost tab; with the master switch off, no LLM calls are made.
+
+### Image Hosting (optional, opt-in)
+
+Magpie has an optional **Image Hosting** feature that uploads images to your own S3-compatible bucket (AWS S3 / Cloudflare R2 / Aliyun OSS / Tencent COS / MinIO etc.) instead of committing them into the article repo.
+
+When Image Hosting is enabled:
+
+- **You provide your own S3 access keys.** Magpie does not bundle, share, or proxy any credentials. They live in `chrome.storage.local`, same as your GitHub PAT.
+- **Requests go directly from your browser to the S3 endpoint you configured.** AWS Signature V4 is computed client-side via Web Crypto API; nothing is routed through Magpie.
+- **What is sent**: the image bytes themselves (already public — they came from a public webpage). No tokens, no other personal data.
+- **Failed uploads silently fall back to the GitHub repo** so the article never fails to save.
+- **You can disable it at any time** by switching back to "GitHub same repo" in the Image Hosting tab.
 
 ### Permissions explained
 
@@ -114,6 +126,18 @@ Magpie 有一个可选的 **AI 增强**功能：你可以接入自己的大模�
 - **请求直接从你的浏览器发往你配置的服务端点。** Magpie 没有任何后端，调用不经过我们
 - **发送的内容**：文章标题 + 截断后的摘要（tags 任务 ≤ 2000 字）—— API Key 只发给你自己配置的那个 endpoint
 - **任何时候都可以关闭**：在「AI 增强」栏目把总开关关掉，扩展就不会再发起任何 LLM 调用
+
+### 图床（可选，需手动开启）
+
+Magpie 有一个可选的 **图床**功能：你可以把图片传到自己的 S3 兼容 bucket（AWS S3 / Cloudflare R2 / 阿里云 OSS / 腾讯云 COS / MinIO 等），文章仓库只剩 markdown。
+
+启用图床后：
+
+- **你提供自己的 S3 Access Key + Secret Key。** Magpie 不打包、不分享、不代理任何凭证。Key 存在 `chrome.storage.local`，与 GitHub PAT 同等待遇
+- **请求直接从你的浏览器 PUT 到你配置的 S3 endpoint。** AWS Signature V4 在浏览器内用 Web Crypto API 计算，不经过 Magpie
+- **发送的内容**：图片 bytes 本身（这些图原本就是公开网页里的）。不发送 token，不发送其他个人信息
+- **上传失败自动 fallback 到 GitHub 同仓库**，文章绝不会因为图床问题保存失败
+- **任何时候都可以关闭**：在「图床」栏目把存储位置切回 GitHub 同仓库即可
 
 ### 权限说明
 

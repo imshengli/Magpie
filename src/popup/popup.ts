@@ -75,6 +75,7 @@ let aiCompleted = false;
 const STAGE_LABEL: Record<ProgressStage, string> = {
   extracting:       t('prog_extracting'),
   fetching_images:  t('prog_fetching_images'),
+  uploading_to_hosting: t('prog_uploading_to_hosting'),
   converting:       t('prog_converting'),
   llm_processing:   t('prog_llm_processing'),
   llm_format_md:    t('prog_llm_format_md'),
@@ -104,6 +105,7 @@ type PanelState = 'pending' | 'active' | 'done' | 'error';
 const STAGE_TO_STEP: Record<ProgressStage, Exclude<StepName, 'result'>> = {
   extracting:       'extract',
   fetching_images:  'extract',
+  uploading_to_hosting: 'extract',
   converting:       'extract',
   llm_processing:   'ai',
   llm_format_md:    'ai',

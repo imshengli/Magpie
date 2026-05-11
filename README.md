@@ -77,6 +77,7 @@ RAG（Retrieval-Augmented Generation）是...
 - **标签自动建议**：从 OpenGraph / JSON-LD / `<meta keywords>` / 站点映射多源汇总，chip UI 可编辑
 - **中文标题翻译为英文 slug**：Chrome 内置 Translator API（Gemini Nano，本地 + 免费 + 私密），不可用时 fallback 到 pinyin
 - **AI 增强（可选）**：配置自己的大模型 API（OpenAI 兼容 / Anthropic），让 LLM 自动提取 tags、生成摘要、优化 slug、整理 markdown 格式。每个能力独立开关，调用失败静默 fallback。零后端，key 只存你本机
+- **图床支持（可选）**：把图片传到自己的 S3 兼容存储（AWS / R2 / OSS / COS / MinIO 等），文章仓库只剩 markdown 大幅缩小体积。AWS Signature V4 浏览器内签名，零后端，上传失败自动 fallback 到 GitHub
 - **进度反馈**：8 阶段实时进度条
 - **零遥测**：Magpie 不收集任何数据，token 只存你本机，文章只传你自己的仓库
 
@@ -161,6 +162,7 @@ Magpie **不收集任何遥测**、不向任何第三方传数据。
 | [docs/dev/DEVELOPMENT.md](./docs/dev/DEVELOPMENT.md) | 本地开发、构建、测试、调试、发版 |
 | [docs/dev/ROADMAP.md](./docs/dev/ROADMAP.md) | 已知技术问题、未来功能扩展点 |
 | [docs/user/AI_ENHANCEMENTS.md](./docs/user/AI_ENHANCEMENTS.md) | AI 增强使用指南（配 LLM API） |
+| [docs/user/IMAGE_HOSTING.md](./docs/user/IMAGE_HOSTING.md) | 图床使用指南（配 S3/R2/OSS/COS） |
 | [docs/user/PRIVACY.md](./docs/user/PRIVACY.md) | 隐私政策（中英双语） |
 | [docs/history/HISTORY.md](./docs/history/HISTORY.md) | 9 个 MVP 阶段 + v0.2-v0.6 演进日志 |
 | [docs/history/JOURNAL.md](./docs/history/JOURNAL.md) | 项目纪事（叙事 + 决策 + 协作模式） |
