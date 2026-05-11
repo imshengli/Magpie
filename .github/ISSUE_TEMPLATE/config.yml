@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 💬 Discussions
-    url: https://github.com/imshengli/Magpie/discussions
-    about: General questions, ideas, show & tell
+  - name: 💡 Feedback board (preferred)
+    url: https://magpie.featurebase.app
+    about: Bug reports, feature requests, voting — primary feedback channel
+  - name: 🗺️ Public roadmap
+    url: https://magpie.featurebase.app/roadmap
+    about: See what's planned, in progress, and shipped
   - name: 📖 Documentation
     url: https://github.com/imshengli/Magpie/tree/main/docs
     about: Architecture / Development / Roadmap docs

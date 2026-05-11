@@ -85,7 +85,7 @@ To delete all data Magpie stores: **uninstall the extension**. Chrome will remov
 
 ### Contact
 
-For privacy questions or concerns: **shengli0218@gmail.com** or open an issue at https://github.com/imshengli/Magpie/issues.
+For privacy questions or concerns: **shengli0218@gmail.com** (preferred for sensitive matters) or post on the public feedback board at https://magpie.featurebase.app.
 
 ---
 
@@ -169,4 +169,4 @@ Magpie 在 MIT 协议下完全开源：https://github.com/imshengli/Magpie 。�
 
 ### 联系方式
 
-隐私相关问题：**shengli0218@gmail.com**，或在 https://github.com/imshengli/Magpie/issues 开 issue。
+隐私相关问题：**shengli0218@gmail.com**（敏感事项推荐邮件），或在公开反馈板 https://magpie.featurebase.app 留言。

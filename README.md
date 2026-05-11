@@ -180,7 +180,7 @@ A: 在做了，详见 [PRODUCTIZATION.md](./docs/ops/PRODUCTIZATION.md) 里 #11�
 A: 安全。Token 只存你本机的 `chrome.storage.local`，受 Chrome 沙盒保护，不上传到任何服务器。Magpie 完全开源，可自审。建议用 fine-grained PAT 仅授权目标仓库 + Contents 写权限。
 
 **Q: 抓不到正文 / 抓得乱怎么办？**
-A: Readability 对 99% 文章都管用，但有些 SPA 加载晚的页面可能不行。Magpie 内置三层兜底（等加载完成 → Readability → 全文文本兜底）。如果某站点频繁出问题，请[开 issue](https://github.com/imshengli/Magpie/issues) 附上 URL，我加针对性修复。
+A: Readability 对 99% 文章都管用，但有些 SPA 加载晚的页面可能不行。Magpie 内置三层兜底（等加载完成 → Readability → 全文文本兜底）。如果某站点频繁出问题，请到 [magpie.featurebase.app](https://magpie.featurebase.app) 提反馈附上 URL，我加针对性修复。
 
 **Q: 图片下载失败？**
 A: 失败的图片会保留远程 URL（不阻塞主流程），markdown 仍能渲染。常见原因是 CDN 防盗链（403），未来会通过 declarativeNetRequest 自动加 Referer 解决。

@@ -63,8 +63,8 @@ git push origin feat/your-feature
 
 ## 讨论 / 提问
 
-- 一般问题 → [GitHub Discussions](https://github.com/imshengli/Magpie/discussions)
-- Bug → [Issue tracker](https://github.com/imshengli/Magpie/issues)
+- Bug / 建议 / 功能投票 → [magpie.featurebase.app](https://magpie.featurebase.app)
+- 公开 Roadmap → [magpie.featurebase.app/roadmap](https://magpie.featurebase.app/roadmap)
 - 隐私相关 → shengli0218@gmail.com
 
 ## 行为准则
