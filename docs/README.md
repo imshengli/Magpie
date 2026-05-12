@@ -24,6 +24,7 @@
 |---|---|
 | [design/DESIGN.md](./design/DESIGN.md) | **设计系统** —— 颜色/字体/间距/组件 token 化，给 AI 复刻 Magpie 风格用 |
 | [design/AI_ENHANCEMENTS_PLAN.md](./design/AI_ENHANCEMENTS_PLAN.md) | AI 增强能力的完整设计、模块结构、3 阶段任务分解、决策权衡 |
+| [design/INTEGRATIONS_AND_HUB.md](./design/INTEGRATIONS_AND_HUB.md) | **思辨记录** —— Notion/Obsidian 集成 + 统一知识中枢命题的设计探讨（非实施计划）|
 
 ## 📚 history/ — 历史日志
 
@@ -48,4 +49,5 @@
 - **想理解某段代码为什么这么写** → `history/HISTORY.md` 找版本节点，或 `history/JOURNAL.md` 找叙事背景
 - **想加新 UI / 让 AI 复刻 Magpie 风格** → `design/DESIGN.md`
 - **想了解 AI 增强如何设计** → `design/AI_ENHANCEMENTS_PLAN.md`
+- **想思考 Magpie 跟 Obsidian / Notion 怎么处 / 要不要做"统一知识中枢"** → `design/INTEGRATIONS_AND_HUB.md`（思辨记录，非实施计划）
 - **想了解隐私 / 数据流向** → `user/PRIVACY.md`
