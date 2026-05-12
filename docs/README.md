@@ -6,6 +6,7 @@
 
 | 文件 | 用途 |
 |---|---|
+| [user/FRAGMENT_CAPTURE.md](./user/FRAGMENT_CAPTURE.md) | **拖拽选取使用指南**（v0.8+）—— 抓单条 tweet / 单图 / 一段引用 / 一个代码块 |
 | [user/AI_ENHANCEMENTS.md](./user/AI_ENHANCEMENTS.md) | **AI 增强使用指南** —— 配置 LLM API、推荐模型、隐私说明、常见错误 |
 | [user/IMAGE_HOSTING.md](./user/IMAGE_HOSTING.md) | **图床使用指南** —— 配置 S3/R2/OSS/COS、CORS 设置、常见错误 |
 | [user/PRIVACY.md](./user/PRIVACY.md) | 隐私政策（中英双语） |
@@ -49,5 +50,6 @@
 - **想理解某段代码为什么这么写** → `history/HISTORY.md` 找版本节点，或 `history/JOURNAL.md` 找叙事背景
 - **想加新 UI / 让 AI 复刻 Magpie 风格** → `design/DESIGN.md`
 - **想了解 AI 增强如何设计** → `design/AI_ENHANCEMENTS_PLAN.md`
+- **想知道拖拽选取怎么用** → `user/FRAGMENT_CAPTURE.md`
 - **想思考 Magpie 跟 Obsidian / Notion 怎么处 / 要不要做"统一知识中枢"** → `design/INTEGRATIONS_AND_HUB.md`（思辨记录，非实施计划）
 - **想了解隐私 / 数据流向** → `user/PRIVACY.md`

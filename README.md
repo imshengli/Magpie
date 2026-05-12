@@ -25,16 +25,22 @@
 
 ## 你拿到的是什么
 
-随便抓一篇知乎/掘金/Medium 文章，几秒钟后 GitHub 上多出这个目录：
+**两种捕获模式**：
 
 ```
-articles/
+articles/                         ← 整篇文章
 └── 2026-05-08-how-to-build-rag/
     ├── index.md
     └── images/
         ├── a3f4e9c1.png
         ├── b7c2d180.jpg
         └── e2c1f5a3.webp
+
+clips/                            ← 拖拽选取的片段（v0.8+）
+└── 2026-05-12-sam-altman-on-gpt5/
+    ├── index.md                  ← 单条 tweet / 一段引用 / 一张图 / 一个代码块
+    └── images/
+        └── def01234.png
 ```
 
 `index.md` 长这样：
@@ -69,6 +75,9 @@ RAG（Retrieval-Augmented Generation）是...
 
 ## 功能
 
+- **两种捕获模式**：
+  - **整篇文章**：Mozilla Readability 提取正文，落到 `articles/`
+  - **拖拽选取（v0.8+）**：在页面上画矩形 → 自动识别 DOM 子树（LCA 算法）→ 落到 `clips/`。适合单条 tweet、单张图片、长文段落、代码块。详见 [FRAGMENT_CAPTURE.md](./docs/user/FRAGMENT_CAPTURE.md)
 - **正文提取**：基于 Mozilla Readability，三层兜底（等加载完成 → Readability → main/article/body 兜底）
 - **Markdown 转换**：turndown + GFM（表格 / 删除线 / 任务列表）+ KaTeX 数学公式 + 自定义代码块
 - **图片本地化**：SW 内并发下载（concurrency=6），SHA-256 命名，DOM 重写 src 为相对路径，同 hash 自动 dedup
@@ -121,9 +130,11 @@ RAG（Retrieval-Augmented Generation）是...
 ### 第 4 步：抓第一篇文章
 
 1. 打开任意文章页面
-2. 点 图标 → 点"提取并转换"
+2. 点 图标 → 选择捕获方式：
+   - **[开始提取]** —— 抓整篇文章（Readability）
+   - **[选取内容]** —— 进入拖框模式，画矩形选取页面任意一块（v0.8+）
 3. 编辑标签（可选）→ 点"保存到 GitHub"
-4. 几秒后弹出绿色 commit 链接，文章已经在你的仓库里了
+4. 几秒后弹出绿色 commit 链接，内容已经在你的仓库里了
 
 ---
 
@@ -161,6 +172,7 @@ Magpie **不收集任何遥测**、不向任何第三方传数据。
 | [docs/dev/ARCHITECTURE.md](./docs/dev/ARCHITECTURE.md) | 系统架构、数据流、模块职责、关键决策 |
 | [docs/dev/DEVELOPMENT.md](./docs/dev/DEVELOPMENT.md) | 本地开发、构建、测试、调试、发版 |
 | [docs/dev/ROADMAP.md](./docs/dev/ROADMAP.md) | 已知技术问题、未来功能扩展点 |
+| [docs/user/FRAGMENT_CAPTURE.md](./docs/user/FRAGMENT_CAPTURE.md) | 拖拽选取使用指南（v0.8+） |
 | [docs/user/AI_ENHANCEMENTS.md](./docs/user/AI_ENHANCEMENTS.md) | AI 增强使用指南（配 LLM API） |
 | [docs/user/IMAGE_HOSTING.md](./docs/user/IMAGE_HOSTING.md) | 图床使用指南（配 S3/R2/OSS/COS） |
 | [docs/user/PRIVACY.md](./docs/user/PRIVACY.md) | 隐私政策（中英双语） |

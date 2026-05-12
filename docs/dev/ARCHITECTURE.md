@@ -2,7 +2,7 @@
 
 ## 1. 系统定位
 
-**Magpie** 是一个 Chrome MV3 扩展，把任意网页的正文一键转成 Markdown 并提交到用户配置的 GitHub 知识库仓库，包含原图下载、frontmatter 元数据、标签自动建议、中文标题翻译，以及可选的 AI 增强（自定义 LLM 自动提取 tags / 生成摘要 / 优化 slug / 整理 markdown）。
+**Magpie** 是一个 Chrome MV3 扩展，把任意网页的正文一键转成 Markdown 并提交到用户配置的 GitHub 知识库仓库，包含原图下载、frontmatter 元数据、标签自动建议、中文标题翻译，以及可选的 AI 增强（自定义 LLM 自动提取 tags / 生成摘要 / 优化 slug / 整理 markdown）。v0.8 起支持**两种捕获模式**：整篇文章（Readability）落到 `articles/`，拖拽选取的片段落到 `clips/`。
 
 > 名字寓意：喜鹊 (magpie) 以"收集亮闪闪的东西"闻名 — 我们也在网海里收集发亮的好文章，叼回自己的小窝。
 
@@ -68,7 +68,9 @@ magpie/
 │   │   ├── index.ts            # SW 入口 + onMessage 路由
 │   │   └── pipeline.ts         # 提取→转换→图片→上传 总编排
 │   ├── content/
-│   │   └── extract.ts          # 注入页面：Readability + 三层兜底
+│   │   ├── extract.ts          # 注入页面：Readability + 三层兜底 + 选取模式入口
+│   │   ├── selector-ui.ts      # 拖拽选取浮层 + 聚光灯 + 确认工具栏（v0.8+）
+│   │   └── fragment-extract.ts # 矩形 → DOM 子树（LCA 算法）（v0.8+）
 │   ├── popup/
 │   │   ├── popup.html|css|ts   # 工具栏弹窗 UI
 │   ├── options/
@@ -111,7 +113,8 @@ magpie/
 │   │   └── util/
 │   │       ├── base64.ts       # ArrayBuffer → base64（chunked）
 │   │       ├── concurrency.ts  # 自写 pLimit
-│   │       └── error.ts        # describeError(err) 含 stack
+│   │       ├── error.ts        # describeError(err) 含 stack
+│   │       └── url.ts          # isInjectableUrl 共享：bg + popup 单一来源
 │   └── types/
 │       ├── settings.ts
 │       └── turndown-plugin-gfm.d.ts
@@ -262,9 +265,92 @@ interface LLMClient {
 
 SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.runtime.sendMessage` 维持长连接期间 SW 保活。
 
-我们在 SW 里用模块级变量 `lastCapture` 缓存 `{ article, images }`，让 popup 的"两步式"（先提取、再保存）能拿到 image bytes 不重复下载。
+我们在 SW 里用模块级变量 `lastCapture` 缓存 `{ article, images }`，让 popup 的"两步式"（先提取、再保存）能拿到 image bytes 不重复下载。同样的模式 v0.8 起加了第二个槽位 `lastFragment`，与 `lastCapture` 完全独立，让两种捕获模式互不污染。
 
 **风险**：popup 关闭后 30s SW 死了，缓存丢。下次再保存只能重新提取。**这是 MVP 接受的代价**。
+
+### 4.10 拖拽选取（Fragment Clip）架构（v0.8+）
+
+整篇文章模式只擅长"一整篇结构化文章"。拖拽选取补足"任意一块"的捕获 —— 单条 tweet、单张图、一段引用、一个代码块 —— 落到与 `articles/` 平级的 `clips/`。
+
+**用户流（与整篇文章流并存）**：
+
+```
+popup [选取内容]
+  ↓ 1. preflight: isInjectableUrl + ping content script  ← 失败留页报错
+  ↓ 2. 通过则 popup 关闭，发 START_FRAGMENT_MODE
+content script: startSelectorMode (selector-ui.ts)
+  ↓ 鼠标变十字 + 顶部 hint 横幅 + 聚光灯遮罩
+  ↓ 用户拖矩形 → 松手
+  ↓ 确认工具栏（icon+label，options sidebar 同语言）
+  ↓ [捕获] → extractFromRect (fragment-extract.ts)
+  ↓ 50% 重叠候选 + LCA 算法 → outerHTML 快照
+  ↓ ExtractedFragment 通过 sendResponse 回到 background
+SW: processFragment (pipeline.ts)
+  ↓ fetchAllImages → 可选 S3 上传 → katex → rewrite → turndown
+  ↓ 写到模块级 lastFragment 缓存
+  ↓ tryOpenPopup() —— Chrome 127+ 自动重开 popup
+popup 重开 → checkForPendingFragment → GET_LAST_FRAGMENT
+  ↓ 拿到 CapturedFragment → fragmentToArticleShape 适配 → 渲染 review UI
+  ↓ 用户编辑 tags（默认空）→ 可选 [✨ AI 增强] → [保存到 GitHub]
+SW: saveLastFragment → buildClipPath → clips/YYYY-MM-DD-{slug}/index.md
+```
+
+**模块边界**：
+
+- `src/content/selector-ui.ts`：纯 UI 组件。挂遮罩、画矩形、确认工具栏。**接口纯输入纯输出**：`startSelectorMode(labels)` 返回 `Promise<SelectorResult>`。`labels: SelectorPrompts` 是必填，避免英文 fallback 泄漏到生产
+- `src/content/fragment-extract.ts`：纯算法。`extractFromRect(rect)` 返回 `ExtractedFragment`。无 DOM 副作用、可单测
+- `src/background/pipeline.ts: processFragment + saveLastFragment + enhanceLastFragment`：与 `processArticle / saveLastCapture / enhanceLastCapture` 平行，复用 `fetchAllImages` / `uploadImagesToHosting` / `parseContentHtml` / `documentToMarkdown` / `commitFiles`
+- `src/lib/messaging/types.ts`：新消息类型 `START_FRAGMENT_MODE` / `GET_LAST_FRAGMENT` / `ENHANCE_LLM_FRAGMENT` / `SAVE_FRAGMENT_TO_GITHUB` / `PING_CONTENT_SCRIPT`；新数据类型 `CapturedFragment` / `EnhanceLLMFragmentResult`
+
+**矩形 → DOM 子树算法（核心创新点）**：
+
+1. 拖出 viewport 坐标 `{x, y, w, h}`
+2. `document.querySelectorAll('*')` + `getBoundingClientRect()` 过滤：**元素自身 ≥ 50% 面积落在矩形内**的候选集
+3. 在候选集里两两求 **Lowest Common Ancestor**（用 `Node.compareDocumentPosition` 或向上 walk parentNode）
+4. 取该 LCA 的 `outerHTML`（**快照**而非 reference，避免 SPA 后续重渲染破坏数据）
+5. 推断 `fragmentType`：`<img>` 单独 → `'image'`；纯文本（textContent>50 + 无非 text 子节点）→ `'text'`；匹配 `article[role="article"]` 等 → `'element'`；其它 → `'mixed'`
+
+**为何用 LCA 而不是直接框内元素**：避免漏掉横跨矩形的父容器（比如 `<article>` 大部分在外、内部 5 段都在内）；让选区"挑大块"。
+
+**preflight 设计（关键 UX）**：
+
+popup 点 [选取内容] 后立即关闭，但失败响应回到关闭的端口会被 Chrome 静默丢弃。所以**关闭前**做三道安检：
+
+1. `chrome.tabs.query` 拿活动 tab
+2. `isInjectableUrl(tab.url)` 检查 chrome:// / edge:// / devtools:// 等
+3. `chrome.tabs.sendMessage(tab.id, { type: 'PING_CONTENT_SCRIPT' })` 确认内容脚本已注入（页面在扩展安装前加载会失败，提示用户刷新）
+
+任何一步失败 → 在 popup 内 `showExtractError(...)` 显示错误，**不关闭**。三步全过 → 关闭 popup + fire `START_FRAGMENT_MODE`。
+
+**i18n 关键修复**：
+
+`_locales/*/messages.json` 必须列入 `web_accessible_resources`。content script 运行在网页源（非扩展源），`fetch(chrome.runtime.getURL(...))` 跨源访问扩展资源需 web-accessible 白名单。漏配会让 `loadLocale` 静默失败 → `t()` 兜底走 `chrome.i18n.getMessage(default_locale='en')` → in-page UI 永远英文。
+
+**数据 schema 细节**：
+
+```ts
+interface CapturedFragment extends ExtractedFragment {
+  markdown: string;
+  frontmatter: string;     // 含 fragment_type 字段，无 author
+  document: string;        // 包含 "> Clipped from [URL](URL)" 引用块
+  tags: string[];          // 默认空，用户编辑或 LLM 生成
+  imageStats: ImageStats;
+  excerpt: string | null;  // 默认 null，LLM summary 任务覆盖
+}
+```
+
+**与 article 路径的差异化决策**：
+
+- **excerpt 默认 null**：article 有 Readability 抓的 excerpt（结构化解析过），fragment 的 textContent.slice(0, 200) 往往是噪音（按钮文本 / 用户名 / 时间戳），不如 null + LLM 摘要
+- **tags 默认空**：article 有页面 meta 的 suggestedTags，fragment 没有"页面级"meta 可推断
+- **clips/ 与 articles/ 平级**：故意分开，方便 git path filter / Obsidian folder / Hugo content type 分别维护
+
+**fallback 三大铁律**（与 article 路径一致）：
+
+1. content script 不可注入 / 未加载 → preflight 拦截，留页报错
+2. 选区算法找不到合理 LCA（候选集为空）→ 报错，不写脏数据
+3. LLM 增强失败 → 单任务静默 + warnings 数组 → popup 显示橙色警告条，仍可保存当前结果
 
 ---
 
@@ -276,7 +362,8 @@ SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.run
 | **SW bundle 416KB（gzip 213KB）** | linkedom + turndown + pinyin-pro 占大头。可接受（SW startup 不频繁） |
 | **`[hidden]` 与作者 CSS 冲突** | `display: flex` 同优先级会胜过 `[hidden] { display: none }`。已在 popup/options.css 加 `[hidden] { display: none !important; }` |
 | **PROGRESS 事件可能晚于 sendResponse** | 用 `operationInFlight` 标志位守卫，任务结束后忽略晚到的 PROGRESS |
-| **chrome:// 等受限页面不能注入** | content script 不工作。pipeline 用 `isInjectable(url)` 拦截，给友好提示。**未来可加 offscreen document 兜底** |
+| **chrome:// 等受限页面不能注入** | content script 不工作。pipeline 用 `isInjectableUrl(url)` 拦截（共享 util，背景 + popup 单一来源），给友好提示。v0.8 起 fragment 选取流程也加了同样的 preflight + content script ping。**未来可加 offscreen document 兜底** |
+| **content script 跨源访问扩展资源** | MV3 规则：网页源 fetch `chrome-extension://...` 资源必须列入 `web_accessible_resources`。`_locales/*/messages.json` v0.8 起加入白名单，否则 in-page UI 的 i18n 会静默 fallback 到英文 |
 | **图片 CDN 防盗链 (403)** | 当前不处理，失败保留远程 URL。**未来可用 declarativeNetRequest 加 Referer header** |
 | **Translator 模型首次需下载 ~25MB** | popup 显示 "翻译标题（首次会下载模型）" 提示用户 |
 | **GitHub rate limit 5000/h** | 单篇约 50 req，正常远低于上限。403 + `X-RateLimit-Remaining=0` 时可加提示，目前未做 |
@@ -299,8 +386,10 @@ SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.run
 | 新的进度阶段 | `messaging/types.ts` 的 `ProgressStage` 加值 + popup `STAGE_LABEL` + `STAGE_TO_STEP` 归到对应 wizard step |
 | 新的消息类型 | `messaging/types.ts` 的 `Request`/`Response` 联合 + `background/index.ts` 路由 + 对应 pipeline 函数 |
 | 加 LLM provider | 新建 `src/lib/llm/client-{name}.ts` 实现 `LLMClient` 接口；在 `client.ts` 工厂注册；`LLMProvider` union 加值；options 表单 select 加项 |
-| 加 LLM 任务 | `prompts.ts` 加 prompt + sanitize；`enhance.ts` 加 enhanceXxx；`pipeline.ts: collectEnabledTasks` 加分支；`Settings.llm.features` 加字段；options 表单加复选框 |
+| 加 LLM 任务 | `prompts.ts` 加 prompt + sanitize；`enhance.ts` 加 enhanceXxx；`pipeline.ts: collectEnabledTasks` 加分支（同时影响 article 与 fragment 路径）；`Settings.llm.features` 加字段；options 表单加复选框 |
 | 加图床 provider | `src/lib/images/upload-{name}.ts` 实现 upload + test；`Settings.imageHosting` 加 provider 类型；options 表单加 select 项；pipeline `uploadImagesToHosting` 按 provider 分发 |
+| 调整选区算法（候选阈值 / 类型推断） | `src/content/fragment-extract.ts` 内 `findCandidates` 的 50% 重叠常数 / `inferFragmentType` 的判定规则 |
+| 调整选区视觉 | `src/content/selector-ui.ts` 内 `mount` / `mkBtn` —— 视觉语言已与 options sidebar 同步，调整请同时更新两侧 |
 
 ---
 
@@ -308,17 +397,19 @@ SW 容易被 Chrome 回收（30s 空闲）。但 popup 与 SW 通过 `chrome.run
 
 ```
 tests/unit/
-├── slug.test.ts             14 cases   slugify / buildArticlePath
+├── slug.test.ts             14 cases   slugify / buildArticlePath / buildClipPath
 ├── hash.test.ts             19 cases   SHA-256 / Content-Type → ext / 文件名冲突
 ├── base64.test.ts            6 cases   ArrayBuffer → base64
 ├── katex.test.ts             7 cases   .katex / .katex-display / MathJax 兼容
 ├── tags.test.ts             23 cases   normalize / meta / OpenGraph / JSON-LD / 站点映射
 ├── llm-parsers.test.ts      35 cases   parseTagsResponse / sanitizeSummary / sanitizeSlug / unwrapFencedMarkdown
 ├── llm-client.test.ts       12 cases   OpenAI + Anthropic clients (200 / 401 / 超时 / shape 错)
-└── sign-s3.test.ts          33 cases   AWS V4 signature (含 AWS 官方文档 known-answer)
-                                        + composeKey / composePutUrl / composePublicUrl
+├── sign-s3.test.ts          33 cases   AWS V4 signature (含 AWS 官方文档 known-answer)
+│                                        + composeKey / composePutUrl / composePublicUrl
+└── fragment-extract.test.ts  9 cases   LCA 算法（empty / single / siblings / 跨层 / 祖先含后代）
+                                        + buildSelectorPath
                              ───
-                            149 cases (vitest run)
+                            158 cases (vitest run)
 ```
 
 **未测试**：网络请求、Chrome API、UI 交互。这些靠手动端到端验证。

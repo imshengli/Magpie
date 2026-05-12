@@ -10,11 +10,12 @@
 |---|---|---|---|
 | 1 | SW bundle 416KB（gzip 213KB） | 低 | linkedom + turndown + pinyin-pro 占大头。可考虑用 dynamic import 或 lazy load 拆分 |
 | 2 | 图片 CDN 防盗链 (403) 直接失败 | 中 | 当前保留远程 URL。可用 `chrome.declarativeNetRequest` 给 fetch 加 Referer header |
-| 3 | `chrome://` 等受限页面无 content script | 中 | 当前优雅报错。可用 offscreen document API 解决（chrome 109+） |
+| 3 | `chrome://` 等受限页面无 content script | 中 | 当前优雅报错（v0.8 起 fragment 选取也加了 preflight）。可用 offscreen document API 解决（chrome 109+） |
 | 4 | SW 30s 空闲被 kill 后 lastCapture 丢失 | 低 | 用户必须重新提取再保存。可序列化到 `chrome.storage.session` 救援 |
 | 5 | GitHub rate limit 5000/h 没主动检测 | 低 | 单篇 ~50 req，正常用不到上限。可在 403 + `X-RateLimit-Remaining=0` 时给提示 |
 | 6 | 翻译模型首次下载没显示进度百分比 | 低 | Translator API 的 `monitor` 提供 downloadprogress 事件，可接入 |
-| 7 | popup 关闭后看不到长任务结果 | 中 | 可用 `chrome.notifications` 在 popup 关闭后弹通知 |
+| 7 | popup 关闭后看不到长任务结果 | 中 | v0.8 起 fragment 流程在选完后会尝试 `chrome.action.openPopup()` 自动重开（Chrome 127+），降级到页面 toast 提示 |
+| 8 | fragment 选区横跨整页时 LCA 落到 `<body>` | 低 | 当前阈值 50% 重叠 + LCA 算法，未来加"选区 > 70% viewport 视为无效"的提示 |
 
 ---
 
@@ -83,7 +84,12 @@
 #### H. 多页合并（"知识体合集"）
 **意图**：选 3 篇相关文章，合并成一个 MD（带每篇章节标题）一次提交。
 
+#### H'. 多区域选取（fragment 多选合并）
+**意图**：在拖拽选取模式下选 N 块区域，合并成一个 clip 提交。
+**实现**：selector-ui 改成累加模式 → 每个选区独立 LCA → outerHTML 串联 + 分隔符。
+
 > 原 #I "AI 摘要生成" 已通过 v0.6.0 的 [AI Boost](../user/AI_ENHANCEMENTS.md) 实现（用户配置自己的 LLM endpoint，覆盖 frontmatter `excerpt`）。
+> 原 "拖拽选取保存" 已通过 v0.8.0 实现，详见 [FRAGMENT_CAPTURE.md](../user/FRAGMENT_CAPTURE.md)。
 
 #### J. 自定义 frontmatter 字段
 **意图**：用户在 options 里配自己的 frontmatter schema（如 `category`、`status: draft`）。
