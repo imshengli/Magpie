@@ -1,16 +1,21 @@
 import type {
   CaptureResponse,
   CapturedArticle,
+  CapturedFragment,
+  EnhanceLLMFragmentResponse,
   EnhanceLLMResponse,
+  EnhanceLLMWarning,
   ExtractedArticle,
+  ExtractedFragment,
   ExtractResponse,
+  FragmentCaptureResponse,
   ImageStats,
   ProgressEvent,
   ProgressStage,
   SaveResponse,
 } from '../lib/messaging/types';
 import { parseContentHtml, documentToMarkdown } from '../lib/convert/turndown';
-import { buildFrontmatter } from '../lib/convert/frontmatter';
+import { buildFrontmatter, buildFragmentFrontmatter } from '../lib/convert/frontmatter';
 import { preprocessKatex } from '../lib/convert/katex';
 import { fetchAllImages, type FetchedImage, type FetchOutcome } from '../lib/images/fetch';
 import { rewriteImageSrc } from '../lib/images/rewrite';
@@ -18,7 +23,8 @@ import { uploadToS3 } from '../lib/images/upload-s3';
 import { pLimit } from '../lib/util/concurrency';
 import { describeError } from '../lib/util/error';
 import { arrayBufferToBase64 } from '../lib/util/base64';
-import { buildArticlePath } from '../lib/slug/sanitize';
+import { isInjectableUrl } from '../lib/util/url';
+import { buildArticlePath, buildClipPath } from '../lib/slug/sanitize';
 import { getSettings } from '../lib/storage/settings';
 import {
   isConfigured,
@@ -48,6 +54,12 @@ interface CaptureCache {
 }
 let lastCapture: CaptureCache | null = null;
 
+interface FragmentCache {
+  fragment: CapturedFragment;
+  images: FetchedImage[];
+}
+let lastFragment: FragmentCache | null = null;
+
 function reportProgress(stage: ProgressStage, current?: number, total?: number): void {
   const event: ProgressEvent = { type: 'PROGRESS', stage };
   if (current !== undefined) event.current = current;
@@ -60,7 +72,7 @@ function reportProgress(stage: ProgressStage, current?: number, total?: number):
 export async function captureActiveTab(): Promise<CaptureResponse> {
   const tab = await getActiveTab();
   if (!tab?.id) return { ok: false, error: t('err_no_active_tab') };
-  if (!isInjectable(tab.url)) {
+  if (!isInjectableUrl(tab.url)) {
     return { ok: false, error: t('err_not_injectable', [tab.url ?? '?']) };
   }
 
@@ -232,7 +244,11 @@ export async function enhanceLastCapture(): Promise<EnhanceLLMResponse> {
   // sum(4 calls) to max(4 calls). The quality hit is small in practice;
   // the latency win is large (≈ 50-70% on typical cases).
 
-  const tasks = collectEnabledTasks(settings, lang, article, markdown);
+  const tasks = collectEnabledTasks(settings, lang, {
+    title: article.title,
+    excerpt: article.excerpt,
+    markdown,
+  });
   const total = tasks.length;
   let completed = 0;
 
@@ -246,11 +262,13 @@ export async function enhanceLastCapture(): Promise<EnhanceLLMResponse> {
     }),
   );
   const results = await Promise.all(tracked);
+  const warnings: EnhanceLLMWarning[] = [];
 
   for (const { kind, result } of results) {
     if (!result.ok) {
       if (result.reason !== 'disabled') {
         console.warn(`[Magpie] LLM ${kind} failed:`, result.reason, result.message);
+        warnings.push({ kind, message: result.message ?? result.reason });
       }
       continue;
     }
@@ -275,7 +293,82 @@ export async function enhanceLastCapture(): Promise<EnhanceLLMResponse> {
   };
   lastCapture = { ...lastCapture, article: updated };
 
-  return { ok: true, data: { article: updated, slugTitle } };
+  return { ok: true, data: { article: updated, slugTitle, warnings } };
+}
+
+/**
+ * Fragment counterpart of {@link enhanceLastCapture}. Runs the same LLM
+ * task chain over `lastFragment` and writes the enriched version back so a
+ * subsequent saveLastFragment uses it.
+ */
+export async function enhanceLastFragment(): Promise<EnhanceLLMFragmentResponse> {
+  if (!lastFragment) return { ok: false, error: t('err_capture_first') };
+  const settings = await getSettings();
+  if (!isLLMEnabled(settings)) {
+    return { ok: false, error: t('err_llm_not_enabled') };
+  }
+
+  const lang = (await getActiveLang()) === 'zh_CN' ? 'zh' : 'en';
+  const fragment = lastFragment.fragment;
+
+  let markdown = fragment.markdown;
+  let excerpt = fragment.excerpt;
+  let tags = fragment.tags;
+  let slugTitle: string | undefined;
+
+  const tasks = collectEnabledTasks(settings, lang, {
+    title: fragment.title,
+    excerpt: fragment.excerpt,
+    markdown,
+  });
+  const total = tasks.length;
+  let completed = 0;
+  if (total > 0) reportProgress('llm_processing', 0, total);
+
+  const tracked = tasks.map((task) =>
+    task.run().then((r) => {
+      completed++;
+      reportProgress('llm_processing', completed, total);
+      return { kind: task.kind, result: r };
+    }),
+  );
+  const results = await Promise.all(tracked);
+  const warnings: EnhanceLLMWarning[] = [];
+
+  for (const { kind, result } of results) {
+    if (!result.ok) {
+      if (result.reason !== 'disabled') {
+        console.warn(`[Magpie] LLM ${kind} failed:`, result.reason, result.message);
+        warnings.push({ kind, message: result.message ?? result.reason });
+      }
+      continue;
+    }
+    if (kind === 'formatMarkdown') markdown  = result.value as string;
+    else if (kind === 'summary')   excerpt   = result.value as string;
+    else if (kind === 'tags')      tags      = result.value as string[];
+    else if (kind === 'slug')      slugTitle = result.value as string;
+  }
+
+  const frontmatter = buildFragmentFrontmatter(
+    fragment.title,
+    fragment.sourceUrl,
+    fragment.capturedAt,
+    fragment.fragmentType,
+    tags,
+    excerpt,
+  );
+  const document = `${frontmatter}\n\n> Clipped from [${fragment.sourceUrl}](${fragment.sourceUrl})\n\n${markdown}\n`;
+
+  const updated: CapturedFragment = {
+    ...fragment,
+    markdown,
+    frontmatter,
+    document,
+    tags,
+    excerpt,
+  };
+  lastFragment = { ...lastFragment, fragment: updated };
+  return { ok: true, data: { fragment: updated, slugTitle, warnings } };
 }
 
 // ─── enhanceLastCapture helpers ────────────────────────────────────────────
@@ -287,32 +380,39 @@ interface EnhanceTask {
   run: () => Promise<{ ok: true; value: unknown } | { ok: false; reason: string; message?: string }>;
 }
 
+interface EnhanceInputs {
+  title: string;
+  excerpt: string | null;
+  markdown: string;
+}
+
 function collectEnabledTasks(
   settings: Settings,
   lang: 'zh' | 'en',
-  article: CapturedArticle,
-  markdown: string,
+  inputs: EnhanceInputs,
 ): EnhanceTask[] {
   const tasks: EnhanceTask[] = [];
-  // Each task reads ONLY from the unmodified inputs (markdown, article)
-  // so they can run concurrently without ordering dependencies.
+  // Each task reads ONLY from the unmodified inputs so they can run
+  // concurrently without ordering dependencies. Both article and fragment
+  // captures funnel through here by adapting their fields to {title,
+  // excerpt, markdown}.
   if (isLLMFeatureEnabled(settings, 'formatMarkdown')) {
     tasks.push({
       kind: 'formatMarkdown',
-      run: () => enhanceFormatMarkdown(markdown, settings, lang),
+      run: () => enhanceFormatMarkdown(inputs.markdown, settings, lang),
     });
   }
   if (isLLMFeatureEnabled(settings, 'summary')) {
     tasks.push({
       kind: 'summary',
-      run: () => enhanceSummary({ title: article.title, excerpt: markdown }, settings, lang),
+      run: () => enhanceSummary({ title: inputs.title, excerpt: inputs.markdown }, settings, lang),
     });
   }
   if (isLLMFeatureEnabled(settings, 'tags')) {
     tasks.push({
       kind: 'tags',
       run: () => enhanceTags(
-        { title: article.title, excerpt: article.excerpt ?? markdown },
+        { title: inputs.title, excerpt: inputs.excerpt ?? inputs.markdown },
         settings,
         lang,
       ),
@@ -322,7 +422,7 @@ function collectEnabledTasks(
     tasks.push({
       kind: 'slug',
       run: () => enhanceSlug(
-        { title: article.title, summary: article.excerpt ?? undefined },
+        { title: inputs.title, summary: inputs.excerpt ?? undefined },
         settings,
         lang,
       ),
@@ -399,16 +499,159 @@ async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
   return tab;
 }
 
-function isInjectable(url: string | undefined): boolean {
-  if (!url) return false;
-  return /^https?:/.test(url) || url.startsWith('file://');
-}
-
 async function sendExtract(tabId: number): Promise<ExtractResponse | undefined> {
   try {
     return await chrome.tabs.sendMessage(tabId, { type: 'EXTRACT' });
   } catch (err) {
     console.warn('[Magpie] sendMessage failed:', err);
     return undefined;
+  }
+}
+
+// ─── Fragment capture flow ─────────────────────────────────────────────────
+//
+// Lifecycle: popup [Select content] → content script's selector UI →
+// content returns ExtractedFragment → we processFragment → cache to
+// lastFragment + chrome.notifications. User reopens popup → popup pulls
+// the cached fragment via getLastFragment() → user reviews + saves via
+// saveLastFragment().
+
+/** Run the interactive selector in the active tab and process the result. */
+export async function startFragmentCapture(): Promise<FragmentCaptureResponse> {
+  const tab = await getActiveTab();
+  if (!tab?.id) return { ok: false, error: t('err_no_active_tab') };
+  if (!isInjectableUrl(tab.url)) {
+    return { ok: false, error: t('err_not_injectable', [tab.url ?? '?']) };
+  }
+
+  let response;
+  try {
+    response = await chrome.tabs.sendMessage(tab.id, { type: 'START_FRAGMENT_MODE' });
+  } catch (err) {
+    return { ok: false, error: t('err_no_response') };
+  }
+  if (!response?.ok) {
+    return { ok: false, error: response?.error ?? 'fragment selection failed' };
+  }
+  const fragment = response.data as ExtractedFragment | null;
+  if (!fragment) {
+    return { ok: false, error: 'cancelled' };
+  }
+  return processFragment(fragment);
+}
+
+async function processFragment(extracted: ExtractedFragment): Promise<FragmentCaptureResponse> {
+  reportProgress('fetching_images', 0, extracted.imageUrls.length);
+  const outcome = await fetchAllImages(extracted.imageUrls, {
+    concurrency: FETCH_CONCURRENCY,
+    timeoutMs: FETCH_TIMEOUT_MS,
+    onProgress: (completed, total) => reportProgress('fetching_images', completed, total),
+  });
+
+  // Reuse the article's hosting upload path so fragments also benefit
+  // from S3 hosting if the user has it on.
+  const settings = await getSettings();
+  if (isS3HostingEnabled(settings) && outcome.successes.length > 0) {
+    await uploadImagesToHosting(outcome.successes, settings);
+  }
+
+  reportProgress('converting');
+  const doc = parseContentHtml(extracted.contentHtml);
+  preprocessKatex(doc);
+  const urlMap = buildUrlMap(outcome.successes);
+  rewriteImageSrc(doc, urlMap, extracted.sourceUrl);
+
+  const markdown = documentToMarkdown(doc);
+  const tags: string[] = []; // user-editable in popup; LLM enhance later
+  // Fragments deliberately ship with no excerpt — a textContent.slice(0, 200)
+  // of a hand-picked clip is usually noise (button labels, image alt text,
+  // or just the first sentence which rarely captures intent). The user opts
+  // into a real summary by running AI Boost, which writes a proper excerpt
+  // via enhanceLastFragment. Until then frontmatter renders `excerpt: null`.
+  const excerpt: string | null = null;
+  const frontmatter = buildFragmentFrontmatter(
+    extracted.title,
+    extracted.sourceUrl,
+    extracted.capturedAt,
+    extracted.fragmentType,
+    tags,
+    excerpt,
+  );
+  const document = `${frontmatter}\n\n> Clipped from [${extracted.sourceUrl}](${extracted.sourceUrl})\n\n${markdown}\n`;
+
+  const captured: CapturedFragment = {
+    ...extracted,
+    markdown,
+    frontmatter,
+    document,
+    tags,
+    excerpt,
+    imageStats: buildStats(outcome),
+  };
+  lastFragment = { fragment: captured, images: outcome.successes };
+  return { ok: true, data: captured };
+}
+
+export function getLastFragment(): CapturedFragment | null {
+  return lastFragment?.fragment ?? null;
+}
+
+export async function saveLastFragment(
+  tags: string[],
+  slugTitle?: string,
+): Promise<SaveResponse> {
+  if (!lastFragment) return { ok: false, error: t('err_capture_first') };
+  const settings = await getSettings();
+  if (!isConfigured(settings)) {
+    return { ok: false, error: t('err_configure_first') };
+  }
+
+  const { fragment, images } = lastFragment;
+  const client = new GitHubClient(settings);
+
+  try {
+    reportProgress('resolving_path');
+    const basePath = buildClipPath(slugTitle ?? fragment.title);
+    const folderPath = await resolveAvailablePath(client, basePath, settings.branch);
+
+    // Rebuild document with potentially edited tags. Excerpt is read from
+    // the cached fragment so any LLM-generated summary survives the round-trip.
+    const finalFrontmatter = buildFragmentFrontmatter(
+      fragment.title,
+      fragment.sourceUrl,
+      fragment.capturedAt,
+      fragment.fragmentType,
+      tags,
+      fragment.excerpt,
+    );
+    const finalDocument = `${finalFrontmatter}\n\n> Clipped from [${fragment.sourceUrl}](${fragment.sourceUrl})\n\n${fragment.markdown}\n`;
+    const files = buildFiles(folderPath, finalDocument, images);
+
+    reportProgress('uploading_blobs', 0, files.length);
+    const result = await commitFiles(
+      client,
+      settings.branch,
+      `chore(clip): ${fragment.title}`,
+      files,
+      {
+        onBlobUploaded: (uploaded, total) =>
+          reportProgress('uploading_blobs', uploaded, total),
+        onStage: (stage) => reportProgress(stage),
+      },
+    );
+
+    return {
+      ok: true,
+      data: {
+        folderPath,
+        commitSha: result.commitSha,
+        htmlUrl: result.htmlUrl,
+        filesCommitted: result.filesCommitted,
+        imagesIncluded: images.length,
+      },
+    };
+  } catch (err) {
+    console.error('[Magpie] saveLastFragment failed:', err);
+    return { ok: false, error: t('err_save_failed', [describeGitHubError(err)]) };
   }
 }

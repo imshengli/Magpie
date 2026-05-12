@@ -40,5 +40,15 @@ export default defineManifest({
       resources: ['src/onboarding/onboarding.html'],
       matches: ['<all_urls>'],
     },
+    {
+      // Content scripts run in the page's web origin, not the extension
+      // origin, so MV3 blocks chrome.runtime.getURL('_locales/...') fetches
+      // unless the resource is explicitly exposed. Without this, the i18n
+      // module silently falls back to the manifest's default_locale (en),
+      // making the in-page selector toolbar always English even when the
+      // user has chosen Chinese in Settings.
+      resources: ['_locales/*/messages.json'],
+      matches: ['<all_urls>'],
+    },
   ],
 });

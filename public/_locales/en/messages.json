@@ -70,14 +70,14 @@
   "prog_converting": { "message": "Converting to Markdown" },
   "prog_translating": { "message": "Translating title (first run downloads model)" },
   "prog_resolving_path": { "message": "Resolving folder name" },
-  "prog_uploading_blobs": { "message": "Uploading files to GitHub" },
+  "prog_uploading_blobs": { "message": "Saving files to GitHub" },
   "prog_creating_tree": { "message": "Creating tree" },
   "prog_creating_commit": { "message": "Creating commit" },
   "prog_updating_ref": { "message": "Pushing to branch" },
 
   "step_extract": { "message": "Extract" },
   "step_ai": { "message": "AI Boost" },
-  "step_upload": { "message": "Upload" },
+  "step_upload": { "message": "Save" },
   "step_result": { "message": "Result" },
 
   "panel_extract_pending": { "message": "Ready to capture this page — click below to start." },
@@ -191,16 +191,31 @@
   "feedback_roadmap_cta": { "message": "View roadmap →" },
 
   "btn_start_extract": { "message": "Start capture" },
+  "btn_start_fragment": { "message": "Select region" },
   "btn_save_to_github": { "message": "Save to GitHub" },
   "btn_ai_enhance": { "message": "✨ AI Boost" },
-  "btn_skip_ai": { "message": "Skip AI" },
-  "btn_confirm_save": { "message": "Confirm save" },
+  "btn_skip_ai": { "message": "Save directly" },
   "btn_redo_ai": { "message": "Re-run AI" },
   "btn_retry": { "message": "Retry" },
   "btn_refresh_page": { "message": "Refresh page" },
   "btn_capture_another": { "message": "Capture another" },
+  "btn_reset": { "message": "Reset" },
+  "btn_reset_wizard": { "message": "Reset — start over" },
 
   "err_llm_not_enabled": { "message": "AI Boost is not enabled (toggle it on in Settings → AI Boost)" },
+
+  "ai_warnings_title": { "message": "⚠ AI Boost partially failed" },
+  "ai_kind_format_md": { "message": "Markdown cleanup" },
+  "ai_kind_summary": { "message": "Summary" },
+  "ai_kind_tags": { "message": "Tags" },
+  "ai_kind_slug": { "message": "Slug" },
+
+  "sel_hint": { "message": "Drag to select a region · ESC to cancel" },
+  "sel_confirm": { "message": "Capture" },
+  "sel_redo": { "message": "Redraw" },
+  "sel_cancel": { "message": "Cancel" },
+  "sel_too_small": { "message": "Selection too small — try again" },
+  "sel_captured_toast": { "message": "Captured · click extension icon to review" },
 
   "hint_refresh_page": { "message": "The page isn't ready yet (just loaded, or has been idle too long). Click below to refresh and try again." },
 

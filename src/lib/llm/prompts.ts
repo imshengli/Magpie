@@ -43,20 +43,31 @@ export function tagsSystemPrompt(lang: PromptLang): string {
 }
 
 // ─── Summary ───────────────────────────────────────────────────────────────
+//
+// Goal: a one-line excerpt that surfaces the article's actual substance — the
+// central thesis, key finding, or main argument — rather than a vague
+// description of what the article "discusses". Information density first,
+// brevity second.
 
-export const SUMMARY_SYSTEM_ZH = `你是一个文章摘要助手。给定标题和正文，输出一句或两句话的摘要，让读者一眼知道这篇文章在讲什么、能学到什么。
+export const SUMMARY_SYSTEM_ZH = `你是文章摘要助手。给定标题和正文，输出**一句话**凝练摘要，准确概括文章的核心主题与关键结论，让读者无需点开就能判断是否有价值。
 
 要求：
-- 总长度 ≤ 200 字
-- 直接输出摘要本身，不要 "本文" / "这篇文章" 等引子
+- **抓核心**：捕捉文章的核心论点 / 主要发现 / 关键结论 / 解决的问题，而非泛泛描述
+- **用原词**：使用文章中出现的具体名词、技术栈、人名、产品名、数字等关键概念
+- **避空话**：禁用"讨论了"、"介绍了"、"探讨了"、"分享了"、"分析了"等空泛动词；用"提出"、"证明"、"实现"、"对比"、"反驳"等承载信息的动词
+- **去引子**：不要"本文"、"这篇文章"、"作者"、"文章中"等元开头，直接陈述
+- **一句话**，长度控制在 40-120 字之间（含标点）
 - 不要加引号、不要 markdown 格式、不要换行
-- 输出语言用中文`;
+- 输出语言：中文`;
 
-export const SUMMARY_SYSTEM_EN = `You write one- to two-sentence article summaries that make a reader instantly understand what the piece is about and what they'll learn.
+export const SUMMARY_SYSTEM_EN = `You write single-sentence article summaries that surface the central thesis, key finding, or main argument so a reader can decide value without opening the article.
 
 Rules:
-- Total length ≤ 280 characters
-- Skip filler openings like "This article" or "The author"
+- **Capture the substance**: the core claim, main finding, key conclusion, or problem solved — not a vague description
+- **Use concrete nouns**: specific terms, tech stacks, people, products, numbers from the article
+- **Banned weak verbs**: "discusses", "introduces", "explores", "covers", "talks about", "shares". Use load-bearing verbs instead: "argues", "proves", "implements", "compares", "refutes", "shows that"
+- **No meta openers**: skip "This article", "The author", "The piece argues that"; state the substance directly
+- **One sentence**, 60-180 characters (including punctuation)
 - No quotes, no markdown, no line breaks
 - Output in English`;
 

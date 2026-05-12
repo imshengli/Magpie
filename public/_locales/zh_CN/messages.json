@@ -70,14 +70,14 @@
   "prog_converting": { "message": "转换 Markdown" },
   "prog_translating": { "message": "翻译标题（首次会下载模型）" },
   "prog_resolving_path": { "message": "检查路径冲突" },
-  "prog_uploading_blobs": { "message": "上传文件到 GitHub" },
+  "prog_uploading_blobs": { "message": "保存文件到 GitHub" },
   "prog_creating_tree": { "message": "创建目录树" },
   "prog_creating_commit": { "message": "创建 commit" },
   "prog_updating_ref": { "message": "推送分支" },
 
   "step_extract": { "message": "提取" },
   "step_ai": { "message": "AI 增强" },
-  "step_upload": { "message": "上传" },
+  "step_upload": { "message": "保存" },
   "step_result": { "message": "结果" },
 
   "panel_extract_pending": { "message": "准备抽取当前页面，点击下方开始" },
@@ -191,16 +191,31 @@
   "feedback_roadmap_cta": { "message": "查看 Roadmap →" },
 
   "btn_start_extract": { "message": "开始提取" },
+  "btn_start_fragment": { "message": "选取内容" },
   "btn_save_to_github": { "message": "保存到 GitHub" },
   "btn_ai_enhance": { "message": "✨ AI 增强" },
-  "btn_skip_ai": { "message": "跳过 AI" },
-  "btn_confirm_save": { "message": "确认上传" },
-  "btn_redo_ai": { "message": "重新处理" },
+  "btn_skip_ai": { "message": "直接保存" },
+  "btn_redo_ai": { "message": "重跑 AI" },
   "btn_retry": { "message": "重试" },
   "btn_refresh_page": { "message": "刷新页面" },
   "btn_capture_another": { "message": "再抓一篇" },
+  "btn_reset": { "message": "重置" },
+  "btn_reset_wizard": { "message": "重置 — 回到起点" },
 
   "err_llm_not_enabled": { "message": "未启用 AI 增强（请在设置 → AI 增强 里开启）" },
+
+  "ai_warnings_title": { "message": "⚠ AI 增强部分失败" },
+  "ai_kind_format_md": { "message": "Markdown 整理" },
+  "ai_kind_summary": { "message": "摘要" },
+  "ai_kind_tags": { "message": "标签" },
+  "ai_kind_slug": { "message": "Slug" },
+
+  "sel_hint": { "message": "拖拽选择区域 · ESC 取消" },
+  "sel_confirm": { "message": "捕获" },
+  "sel_redo": { "message": "重新选择" },
+  "sel_cancel": { "message": "取消" },
+  "sel_too_small": { "message": "选区太小，请重新框选" },
+  "sel_captured_toast": { "message": "已捕获 · 点击扩展图标查看" },
 
   "hint_refresh_page": { "message": "页面还没准备好（可能刚加载或长时间未活跃）。点击下方按钮刷新页面后再试。" },
 

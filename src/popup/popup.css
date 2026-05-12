@@ -442,6 +442,47 @@ body {
   background: #43a047;
 }
 
+/* Compact secondary button — opts out of action-row's flex: 1 so it stays
+   narrow next to the primary actions instead of stretching to equal width. */
+.btn--icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  opacity: 0.7;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.panel__action--row .btn--icon {
+  flex: 0 0 auto;
+}
+
+.btn--icon:hover:not(:disabled) {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.popup__warning {
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(255, 152, 0, 0.10);
+  border-left: 3px solid #ff9800;
+  line-height: 1.5;
+  color: inherit;
+}
+
+.popup__warning-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.popup__warning-list {
+  opacity: 0.85;
+  word-break: break-word;
+}
+
 .popup__result {
   font-size: 12px;
   padding: 10px 12px;

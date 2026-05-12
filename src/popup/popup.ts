@@ -6,10 +6,15 @@ import {
   translateChineseToEnglish,
 } from '../lib/slug/translate';
 import { applyI18n, initI18n, t } from '../lib/i18n';
+import { isInjectableUrl } from '../lib/util/url';
 import type {
   CaptureResponse,
   CapturedArticle,
+  CapturedFragment,
+  EnhanceLLMFragmentResponse,
   EnhanceLLMResponse,
+  EnhanceLLMWarning,
+  FragmentLastResponse,
   ProgressEvent,
   ProgressStage,
   SaveResponse,
@@ -27,17 +32,22 @@ const confettiEl            = byId<HTMLElement>('confetti');
 
 // Step 1: Extract
 const startExtractBtn       = byId<HTMLButtonElement>('startExtract');
+const startFragmentBtn      = byId<HTMLButtonElement>('startFragment');
 const extractProgressText   = byId<HTMLElement>('extractProgressText');
 const resultEl              = byId<HTMLElement>('result');
 const tagsList              = byId<HTMLElement>('tagsList');
 const tagInput              = byId<HTMLInputElement>('tagInput');
 const previewEl             = byId<HTMLElement>('preview');
 const copyBtn               = byId<HTMLButtonElement>('copy');
-const goSaveBtn             = byId<HTMLButtonElement>('goSave');
-const goAiBtn               = byId<HTMLButtonElement>('goAi');
-const skipAiBtn             = byId<HTMLButtonElement>('skipAi');
+// Three mutually exclusive button sets — see updateExtractDoneActions.
+const goSaveBtn             = byId<HTMLButtonElement>('goSave');         // AI off
+const goAiBtn               = byId<HTMLButtonElement>('goAi');           // AI on, !done
+const skipAiBtn             = byId<HTMLButtonElement>('skipAi');         // AI on, !done
+const confirmUploadBtn      = byId<HTMLButtonElement>('confirmUpload');  // AI on,  done
+const redoAiBtn             = byId<HTMLButtonElement>('redoAi');         // AI on,  done
 const extractErrorEl        = byId<HTMLElement>('extractError');
 const retryExtractBtn       = byId<HTMLButtonElement>('retryExtract');
+const aiWarningsEl          = byId<HTMLElement>('aiWarnings');
 
 // Step 2: AI (only present when AI Boost is enabled)
 const aiProgressText        = byId<HTMLElement>('aiProgressText');
@@ -71,6 +81,9 @@ let aiSlugTitle: string | undefined;
 /** True once the AI step has run successfully — flips the action buttons
  *  from [✨ AI 增强 / 跳过] to [✓ 确认上传 / ↺ 重新处理]. */
 let aiCompleted = false;
+/** 'article' = full-page capture (default), 'fragment' = drag-selected clip.
+ *  Drives whether save goes through SAVE_TO_GITHUB or SAVE_FRAGMENT_TO_GITHUB. */
+let currentMode: 'article' | 'fragment' = 'article';
 
 const STAGE_LABEL: Record<ProgressStage, string> = {
   extracting:       t('prog_extracting'),
@@ -182,30 +195,75 @@ function resetWizard(): void {
   currentTags = [];
   aiSlugTitle = undefined;
   aiCompleted = false;
+  currentMode = 'article';
+  renderAiWarnings([]);
   updateExtractDoneActions();
+}
+
+const AI_KIND_LABEL: Record<EnhanceLLMWarning['kind'], string> = {
+  formatMarkdown: t('ai_kind_format_md'),
+  summary:        t('ai_kind_summary'),
+  tags:           t('ai_kind_tags'),
+  slug:           t('ai_kind_slug'),
+};
+
+/** Show or hide the orange warning banner above the result block. Called
+ *  after every AI enhance attempt — empty list re-hides any previous notice
+ *  so users don't see stale warnings after a successful retry. */
+function renderAiWarnings(warnings: EnhanceLLMWarning[]): void {
+  if (warnings.length === 0) {
+    aiWarningsEl.hidden = true;
+    aiWarningsEl.innerHTML = '';
+    return;
+  }
+  const items = warnings
+    .map((w) => `${AI_KIND_LABEL[w.kind]}（${escapeHtml(w.message)}）`)
+    .join(' · ');
+  aiWarningsEl.innerHTML = `
+    <div class="popup__warning-title">${t('ai_warnings_title')}</div>
+    <div class="popup__warning-list">${items}</div>
+  `;
+  aiWarningsEl.hidden = false;
+}
+
+/** Adapt a CapturedFragment into the same shape the popup's render
+ *  helpers expect for CapturedArticle. We never round-trip back, so
+ *  the missing fields (byline / suggestedTags) are safe to default. */
+function fragmentToArticleShape(frag: CapturedFragment): CapturedArticle {
+  return {
+    title: frag.title,
+    byline: null,
+    excerpt: frag.excerpt,
+    contentHtml: frag.contentHtml,
+    textLength: frag.textLength,
+    lang: frag.lang,
+    sourceUrl: frag.sourceUrl,
+    capturedAt: frag.capturedAt,
+    imageUrls: frag.imageUrls,
+    suggestedTags: [],
+    markdown: frag.markdown,
+    frontmatter: frag.frontmatter,
+    document: frag.document,
+    tags: frag.tags,
+    imageStats: frag.imageStats,
+  };
 }
 
 /** Toggle the action-row buttons in the extract-done panel based on AI state.
  *
- * Three button modes:
- *   AI off                    : [ Save to GitHub ]
- *   AI on, AI step not yet run: [ ✨ AI Boost ]   [ Skip AI ]
- *   AI on, AI step done       : [ ✓ Confirm save ] [ ↺ Re-run AI ]
+ * Three mutually exclusive button sets — every button has one job, no
+ * runtime label flipping:
+ *   AI off                    : [ Save to GitHub ]                    + [↺]
+ *   AI on, AI step not yet run: [ ✨ AI Boost ]   [ Skip AI ]          + [↺]
+ *   AI on, AI step done       : [ Upload to GitHub ] [ ↻ Re-run AI ]  + [↺]
  */
 function updateExtractDoneActions(): void {
   const ai = aiEnabled();
-  goSaveBtn.hidden = ai;
-  goAiBtn.hidden   = !ai;
-  skipAiBtn.hidden = !ai;
-  if (ai) {
-    if (aiCompleted) {
-      goAiBtn.textContent   = t('btn_confirm_save');
-      skipAiBtn.textContent = t('btn_redo_ai');
-    } else {
-      goAiBtn.textContent   = t('btn_ai_enhance');
-      skipAiBtn.textContent = t('btn_skip_ai');
-    }
-  }
+  goSaveBtn.hidden        = ai;
+  goAiBtn.hidden          = !ai || aiCompleted;
+  skipAiBtn.hidden        = !ai || aiCompleted;
+  confirmUploadBtn.hidden = !ai || !aiCompleted;
+  redoAiBtn.hidden        = !ai || !aiCompleted;
 }
 
 // ─── Confetti ──────────────────────────────────────────────────────────────
@@ -261,9 +319,11 @@ function renderConfig(s: Settings): void {
 
 function refreshSaveButton(): void {
   const usable = !!(lastArticle && lastSettings && isConfigured(lastSettings));
-  goSaveBtn.disabled = !usable;
-  goAiBtn.disabled   = !usable;
-  skipAiBtn.disabled = !usable;
+  goSaveBtn.disabled        = !usable;
+  goAiBtn.disabled          = !usable;
+  skipAiBtn.disabled        = !usable;
+  confirmUploadBtn.disabled = !usable;
+  redoAiBtn.disabled        = !usable;
 }
 
 function renderArticle(a: CapturedArticle): void {
@@ -457,20 +517,26 @@ async function runEnhanceAi(): Promise<void> {
   setStepperState('ai', 'active');
   aiProgressText.textContent = `${t('panel_ai_active')}`;
   operationInFlight = true;
+  // Clear any leftover warning from a prior attempt — fresh slate per run.
+  renderAiWarnings([]);
   try {
-    const response = (await chrome.runtime.sendMessage({ type: 'ENHANCE_LLM' })) as EnhanceLLMResponse;
-    if (response.ok) {
-      // Refresh popup state from the LLM-enriched article so save uses it.
-      aiSlugTitle = response.data.slugTitle;
+    // Both modes return the same shape after adapting fragment → article;
+    // the only branch is which background handler we hit.
+    const refreshed = currentMode === 'fragment'
+      ? await runEnhanceFragment()
+      : await runEnhanceArticle();
+    if (refreshed.ok) {
+      aiSlugTitle = refreshed.slugTitle;
       aiCompleted = true;
-      renderArticle(response.data.article);
+      renderArticle(refreshed.article);
+      renderAiWarnings(refreshed.warnings);
       setStepperState('ai', 'done');
       // Hop back to the extract-done panel for the user's review/confirm.
       showPanel('extract');
       setPanelState('extract', 'done');
       updateExtractDoneActions();
     } else {
-      aiErrorEl.textContent = response.error;
+      aiErrorEl.textContent = refreshed.error;
       setStepperState('ai', 'error');
       setPanelState('ai', 'error');
     }
@@ -481,6 +547,24 @@ async function runEnhanceAi(): Promise<void> {
   } finally {
     operationInFlight = false;
   }
+}
+
+type EnhanceOutcome =
+  | { ok: true; article: CapturedArticle; slugTitle?: string; warnings: EnhanceLLMWarning[] }
+  | { ok: false; error: string };
+
+async function runEnhanceArticle(): Promise<EnhanceOutcome> {
+  const r = (await chrome.runtime.sendMessage({ type: 'ENHANCE_LLM' })) as EnhanceLLMResponse;
+  return r.ok
+    ? { ok: true, article: r.data.article, slugTitle: r.data.slugTitle, warnings: r.data.warnings }
+    : { ok: false, error: r.error };
+}
+
+async function runEnhanceFragment(): Promise<EnhanceOutcome> {
+  const r = (await chrome.runtime.sendMessage({ type: 'ENHANCE_LLM_FRAGMENT' })) as EnhanceLLMFragmentResponse;
+  return r.ok
+    ? { ok: true, article: fragmentToArticleShape(r.data.fragment), slugTitle: r.data.slugTitle, warnings: r.data.warnings }
+    : { ok: false, error: r.error };
 }
 
 /**
@@ -510,8 +594,12 @@ async function runSave(): Promise<void> {
   try {
     const slugTitle = await deriveSlugTitle();
     uploadProgressText.textContent = `${t('prog_resolving_path')}…`;
+    // Fragment clips go to clips/ via SAVE_FRAGMENT_TO_GITHUB; full-page
+    // captures go to articles/ via SAVE_TO_GITHUB. The two pipelines are
+    // structurally similar, just different cache + path target.
+    const saveType = currentMode === 'fragment' ? 'SAVE_FRAGMENT_TO_GITHUB' : 'SAVE_TO_GITHUB';
     const response = (await chrome.runtime.sendMessage({
-      type: 'SAVE_TO_GITHUB',
+      type: saveType,
       tags: currentTags,
       slugTitle,
     })) as SaveResponse;
@@ -551,19 +639,53 @@ retryExtractBtn.addEventListener('click', () => {
   else { void runExtract(); }
 });
 
-goSaveBtn.addEventListener('click', () => { void runSave(); });
+// [Select content] — preflight the active tab BEFORE closing the popup,
+// since once we close there's no surface to surface errors on. Three
+// failure modes worth catching here:
+//   1. No active tab (rare, e.g. all windows minimized)
+//   2. Page can't host content scripts (chrome://, devtools://, edge://)
+//   3. Content script not loaded (page predates extension install)
+// On any failure we paint the extract panel's error state and stay open
+// so the user can read the message + retry / refresh.
+startFragmentBtn.addEventListener('click', () => { void runStartFragment(); });
 
-// goAi/skipAi flip behavior depending on aiCompleted:
-//   not yet run → goAi runs AI,  skipAi saves directly
-//   already ran → goAi confirms save, skipAi re-runs AI
-goAiBtn.addEventListener('click',   () => {
-  if (aiCompleted) void runSave();
-  else             void runEnhanceAi();
-});
-skipAiBtn.addEventListener('click', () => {
-  if (aiCompleted) void runEnhanceAi();
-  else             void runSave();
-});
+async function runStartFragment(): Promise<void> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) {
+      showExtractError(t('err_no_active_tab'));
+      return;
+    }
+    if (!isInjectableUrl(tab.url)) {
+      showExtractError(t('err_not_injectable', [tab.url ?? '?']));
+      return;
+    }
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: 'PING_CONTENT_SCRIPT' });
+    } catch {
+      // No content script reachable — usually means the page was loaded
+      // before the extension was installed/enabled. showExtractError
+      // routes err_no_response to the "refresh page" CTA.
+      showExtractError(t('err_no_response'));
+      return;
+    }
+    // Preflight passed — kick off and close so the page is fully visible
+    // for drag-selection. Background's startFragmentCapture handles the
+    // rest; its eventual response is dropped, which is fine because
+    // lastFragment is cached and the popup auto-detects it on reopen.
+    void chrome.runtime.sendMessage({ type: 'START_FRAGMENT_MODE' }).catch(() => {});
+    window.close();
+  } catch (err) {
+    showExtractError(err instanceof Error ? err.message : String(err));
+  }
+}
+
+// One concept per button — no runtime semantic flipping.
+goSaveBtn.addEventListener('click',        () => { void runSave(); });        // AI off
+goAiBtn.addEventListener('click',          () => { void runEnhanceAi(); });   // AI on, !done
+skipAiBtn.addEventListener('click',        () => { void runSave(); });        // AI on, !done
+confirmUploadBtn.addEventListener('click', () => { void runSave(); });        // AI on,  done
+redoAiBtn.addEventListener('click',        () => { void runEnhanceAi(); });   // AI on,  done
 
 retryAiBtn.addEventListener('click',          () => { void runEnhanceAi(); });
 skipAiAfterErrorBtn.addEventListener('click', () => { void runSave(); });
@@ -596,8 +718,36 @@ openOptionsBtn.title = t('pop_settings_link');
 openOptionsBtn.setAttribute('aria-label', t('pop_settings_link'));
 openOptionsBtn.addEventListener('click', () => { chrome.runtime.openOptionsPage(); });
 
+// Delegated reset wiring — every [data-action="reset"] across the popup
+// (extract done, all error states) triggers the same resetWizard().
+document.querySelectorAll<HTMLElement>('[data-action="reset"]').forEach((btn) => {
+  btn.title = t('btn_reset_wizard');
+  btn.setAttribute('aria-label', t('btn_reset_wizard'));
+  btn.addEventListener('click', () => { resetWizard(); });
+});
+
 onSettingsChanged(renderConfig);
 void getSettings().then(renderConfig);
 
 // Initial state: stepper all gray, extract panel showing the "start" button.
 resetWizard();
+
+// On open, ask background whether a fragment was just captured (user
+// dragged a region on the page, then re-opened the popup). If so, jump
+// straight to extract-done so they can review/edit/save it.
+void checkForPendingFragment();
+
+async function checkForPendingFragment(): Promise<void> {
+  try {
+    const r = (await chrome.runtime.sendMessage({ type: 'GET_LAST_FRAGMENT' })) as FragmentLastResponse;
+    if (!r?.ok || !r.data) return;
+    currentMode = 'fragment';
+    renderArticle(fragmentToArticleShape(r.data));
+    setStepperState('extract', 'done');
+    setPanelState('extract', 'done');
+    showPanel('extract');
+    updateExtractDoneActions();
+  } catch {
+    /* SW maybe hibernating — fine, popup just shows default state */
+  }
+}

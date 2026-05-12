@@ -24,6 +24,14 @@ export function buildArticlePath(title: string, date: Date = new Date()): string
   return `articles/${datePart}-${slug}`;
 }
 
+/** Sibling of buildArticlePath for drag-selected fragment clips.
+ *  Fragments land under clips/ so articles/ stays clean. */
+export function buildClipPath(title: string, date: Date = new Date()): string {
+  const datePart = formatDate(date);
+  const slug = slugify(title);
+  return `clips/${datePart}-${slug}`;
+}
+
 function truncate(slug: string, max: number): string {
   if (slug.length <= max) return slug;
   const cut = slug.slice(0, max);
