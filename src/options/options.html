@@ -166,6 +166,37 @@
               </label>
             </fieldset>
 
+            <details class="custom-prompts" id="customPromptsSection">
+              <summary class="custom-prompts__toggle" data-i18n="ai_custom_prompts_section">自定义提示词（高级）</summary>
+              <div class="custom-prompts__body">
+                <p class="custom-prompts__hint" data-i18n="ai_custom_prompts_hint">填写后将覆盖对应任务的内置 system prompt。留空使用默认。</p>
+
+                <div class="field">
+                  <span class="field__label" data-i18n="ai_feature_tags">自动提取 tags</span>
+                  <textarea id="customPromptTags" rows="4" class="custom-prompts__textarea"></textarea>
+                  <button type="button" class="btn btn--sm" id="resetPromptTags" data-i18n="ai_custom_prompt_reset">恢复默认</button>
+                </div>
+
+                <div class="field">
+                  <span class="field__label" data-i18n="ai_feature_summary">自动生成摘要</span>
+                  <textarea id="customPromptSummary" rows="4" class="custom-prompts__textarea"></textarea>
+                  <button type="button" class="btn btn--sm" id="resetPromptSummary" data-i18n="ai_custom_prompt_reset">恢复默认</button>
+                </div>
+
+                <div class="field">
+                  <span class="field__label" data-i18n="ai_feature_slug">优化文章 slug</span>
+                  <textarea id="customPromptSlug" rows="4" class="custom-prompts__textarea"></textarea>
+                  <button type="button" class="btn btn--sm" id="resetPromptSlug" data-i18n="ai_custom_prompt_reset">恢复默认</button>
+                </div>
+
+                <div class="field">
+                  <span class="field__label" data-i18n="ai_feature_format_md">整理 markdown 格式</span>
+                  <textarea id="customPromptFormatMd" rows="4" class="custom-prompts__textarea"></textarea>
+                  <button type="button" class="btn btn--sm" id="resetPromptFormatMd" data-i18n="ai_custom_prompt_reset">恢复默认</button>
+                </div>
+              </div>
+            </details>
+
             <div class="actions">
               <button type="submit" class="btn btn--primary" data-i18n="btn_save">保存</button>
               <button type="button" class="btn" id="llmTest" data-i18n="btn_test_llm">测试连接</button>

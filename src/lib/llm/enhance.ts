@@ -54,7 +54,7 @@ export async function enhanceTags(
   const truncated = article.excerpt.slice(0, TAGS_EXCERPT_MAX);
   try {
     const raw = await client.complete({
-      system: tagsSystemPrompt(lang),
+      system: tagsSystemPrompt(lang, settings.llm?.customPrompts?.tags),
       user: tagsUserPrompt({ title: article.title, excerpt: truncated }, lang),
       maxTokens: 256,
       temperature: 0,
@@ -80,7 +80,7 @@ export async function enhanceSummary(
   const truncated = article.excerpt.slice(0, SUMMARY_EXCERPT_MAX);
   try {
     const raw = await client.complete({
-      system: summarySystemPrompt(lang),
+      system: summarySystemPrompt(lang, settings.llm?.customPrompts?.summary),
       user: summaryUserPrompt({ title: article.title, excerpt: truncated }, lang),
       maxTokens: SUMMARY_MAX_TOKENS,
       temperature: 0.3,
@@ -106,7 +106,7 @@ export async function enhanceSlug(
 
   try {
     const raw = await client.complete({
-      system: slugSystemPrompt(lang),
+      system: slugSystemPrompt(lang, settings.llm?.customPrompts?.slug),
       user: slugUserPrompt(input),
       maxTokens: SLUG_MAX_TOKENS,
       temperature: 0,
@@ -137,7 +137,7 @@ export async function enhanceFormatMarkdown(
   const input = trimmed.slice(0, FORMAT_MD_INPUT_MAX);
   try {
     const raw = await client.complete({
-      system: formatMdSystemPrompt(lang),
+      system: formatMdSystemPrompt(lang, settings.llm?.customPrompts?.formatMarkdown),
       user: formatMdUserPrompt(input),
       maxTokens: FORMAT_MD_MAX_TOKENS,
       temperature: 0.2,

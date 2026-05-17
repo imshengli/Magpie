@@ -7,6 +7,13 @@ export interface LLMFeatures {
   formatMarkdown: boolean; // 阶段 3 启用
 }
 
+export interface LLMCustomPrompts {
+  tags?: string;
+  summary?: string;
+  slug?: string;
+  formatMarkdown?: string;
+}
+
 export interface LLMSettings {
   enabled: boolean;
   provider: LLMProvider;
@@ -15,6 +22,7 @@ export interface LLMSettings {
   model: string;
   timeoutMs: number;
   features: LLMFeatures;
+  customPrompts?: LLMCustomPrompts;
 }
 
 export const EMPTY_LLM_SETTINGS: LLMSettings = {

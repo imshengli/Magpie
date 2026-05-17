@@ -156,6 +156,10 @@
   "ai_feature_slug": { "message": "Improve article slug" },
   "ai_feature_format_md": { "message": "Tidy up markdown" },
   "ai_coming_soon": { "message": "(coming soon)" },
+  "ai_custom_prompts_section": { "message": "Custom Prompts (Advanced)" },
+  "ai_custom_prompts_hint": { "message": "Each task's system prompt is shown below. Edit directly and save. Click \"Reset to default\" to restore the built-in version." },
+  "ai_custom_prompt_reset": { "message": "Reset to default" },
+
   "ai_privacy_notice": { "message": "Heads-up: with AI Boost on, the article title and excerpt are sent to the LLM endpoint you configured above. Magpie has no backend and never stores anything." },
 
   "btn_test_llm": { "message": "Test connection" },

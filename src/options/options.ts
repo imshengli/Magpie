@@ -5,6 +5,7 @@ import {
   EMPTY_S3_HOSTING,
   type Settings,
   type LLMSettings,
+  type LLMCustomPrompts,
   type LLMProvider,
   type ImageHostingSettings,
   type ImageHostingProvider,
@@ -12,6 +13,13 @@ import {
 } from '../types/settings';
 import { testConnection, type ConnectionResult } from '../lib/github/test-connection';
 import { createClient as createLLMClient } from '../lib/llm/client';
+import {
+  tagsSystemPrompt,
+  summarySystemPrompt,
+  slugSystemPrompt,
+  formatMdSystemPrompt,
+  type PromptLang,
+} from '../lib/llm/prompts';
 import { testS3Connection } from '../lib/images/upload-s3';
 import {
   applyI18n,
@@ -195,10 +203,34 @@ const llmClearBtn       = document.getElementById('llmClear')      as HTMLButton
 const llmStatusEl       = document.getElementById('llmStatus')     as HTMLSpanElement;
 const llmTestResultEl   = document.getElementById('llmTestResult') as HTMLElement;
 
+const customPromptTagsEl      = document.getElementById('customPromptTags')      as HTMLTextAreaElement;
+const customPromptSummaryEl   = document.getElementById('customPromptSummary')   as HTMLTextAreaElement;
+const customPromptSlugEl      = document.getElementById('customPromptSlug')      as HTMLTextAreaElement;
+const customPromptFormatMdEl  = document.getElementById('customPromptFormatMd')  as HTMLTextAreaElement;
+const resetPromptTagsBtn      = document.getElementById('resetPromptTags')       as HTMLButtonElement;
+const resetPromptSummaryBtn   = document.getElementById('resetPromptSummary')    as HTMLButtonElement;
+const resetPromptSlugBtn      = document.getElementById('resetPromptSlug')       as HTMLButtonElement;
+const resetPromptFormatMdBtn  = document.getElementById('resetPromptFormatMd')   as HTMLButtonElement;
+
 const PROVIDER_DEFAULTS: Record<LLMProvider, { baseUrl: string; model: string }> = {
   openai:    { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   anthropic: { baseUrl: 'https://api.anthropic.com', model: 'claude-haiku-4-5' },
 };
+
+function isBuiltinPrompt(value: string, defaultFn: (lang: PromptLang) => string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  return trimmed === defaultFn('zh').trim() || trimmed === defaultFn('en').trim();
+}
+
+function readCustomPrompts(): LLMCustomPrompts | undefined {
+  const tags           = isBuiltinPrompt(customPromptTagsEl.value, tagsSystemPrompt)         ? undefined : customPromptTagsEl.value.trim();
+  const summary        = isBuiltinPrompt(customPromptSummaryEl.value, summarySystemPrompt)    ? undefined : customPromptSummaryEl.value.trim();
+  const slug           = isBuiltinPrompt(customPromptSlugEl.value, slugSystemPrompt)          ? undefined : customPromptSlugEl.value.trim();
+  const formatMarkdown = isBuiltinPrompt(customPromptFormatMdEl.value, formatMdSystemPrompt)  ? undefined : customPromptFormatMdEl.value.trim();
+  if (!tags && !summary && !slug && !formatMarkdown) return undefined;
+  return { tags, summary, slug, formatMarkdown };
+}
 
 function readLLMForm(): LLMSettings {
   const provider = (llmProviderEl.value as LLMProvider);
@@ -216,6 +248,7 @@ function readLLMForm(): LLMSettings {
       slug:           featSlugEl.checked,
       formatMarkdown: featFormatMdEl.checked,
     },
+    customPrompts: readCustomPrompts(),
   };
 }
 
@@ -231,6 +264,11 @@ function fillLLMForm(llm: LLMSettings | undefined): void {
   featSummaryEl.checked  = v.features.summary;
   featSlugEl.checked     = v.features.slug;
   featFormatMdEl.checked = v.features.formatMarkdown;
+  const lang = currentPromptLang();
+  customPromptTagsEl.value     = v.customPrompts?.tags           ?? tagsSystemPrompt(lang);
+  customPromptSummaryEl.value  = v.customPrompts?.summary        ?? summarySystemPrompt(lang);
+  customPromptSlugEl.value     = v.customPrompts?.slug           ?? slugSystemPrompt(lang);
+  customPromptFormatMdEl.value = v.customPrompts?.formatMarkdown ?? formatMdSystemPrompt(lang);
 }
 
 function validateLLM(s: LLMSettings): string | null {
@@ -287,11 +325,27 @@ llmClearBtn.addEventListener('click', async () => {
   fillLLMForm(EMPTY_LLM_SETTINGS);
   llmTestResultEl.hidden = true;
   const current = await getSettings();
-  // Strip llm key entirely so the next save returns to the "no LLM" state
   const { llm: _drop, ...rest } = current;
   void _drop;
   await saveSettings(rest as Settings);
   flashLLM(t('btn_cleared'), 'ok');
+});
+
+function currentPromptLang(): PromptLang {
+  return langSelect.value === 'en' ? 'en' : 'zh';
+}
+
+resetPromptTagsBtn.addEventListener('click', () => {
+  customPromptTagsEl.value = tagsSystemPrompt(currentPromptLang());
+});
+resetPromptSummaryBtn.addEventListener('click', () => {
+  customPromptSummaryEl.value = summarySystemPrompt(currentPromptLang());
+});
+resetPromptSlugBtn.addEventListener('click', () => {
+  customPromptSlugEl.value = slugSystemPrompt(currentPromptLang());
+});
+resetPromptFormatMdBtn.addEventListener('click', () => {
+  customPromptFormatMdEl.value = formatMdSystemPrompt(currentPromptLang());
 });
 
 llmTestBtn.addEventListener('click', async () => {

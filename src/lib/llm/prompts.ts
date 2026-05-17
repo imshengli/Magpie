@@ -38,7 +38,8 @@ export function tagsUserPrompt(input: PromptInput, lang: PromptLang): string {
   return `Title: ${input.title}\n\nExcerpt (first 2000 chars):\n${input.excerpt}`;
 }
 
-export function tagsSystemPrompt(lang: PromptLang): string {
+export function tagsSystemPrompt(lang: PromptLang, customPrompt?: string): string {
+  if (customPrompt?.trim()) return customPrompt.trim();
   return lang === 'zh' ? TAGS_SYSTEM_ZH : TAGS_SYSTEM_EN;
 }
 
@@ -71,7 +72,8 @@ Rules:
 - No quotes, no markdown, no line breaks
 - Output in English`;
 
-export function summarySystemPrompt(lang: PromptLang): string {
+export function summarySystemPrompt(lang: PromptLang, customPrompt?: string): string {
+  if (customPrompt?.trim()) return customPrompt.trim();
   return lang === 'zh' ? SUMMARY_SYSTEM_ZH : SUMMARY_SYSTEM_EN;
 }
 
@@ -105,8 +107,8 @@ export interface SlugInput {
   summary?: string;
 }
 
-export function slugSystemPrompt(_lang: PromptLang): string {
-  // Slug prompt is always English; the model needs to translate non-English titles.
+export function slugSystemPrompt(_lang: PromptLang, customPrompt?: string): string {
+  if (customPrompt?.trim()) return customPrompt.trim();
   return SLUG_SYSTEM;
 }
 
@@ -183,7 +185,8 @@ You MUST NOT:
 
 Output the cleaned markdown ONLY — no preface, no trailing text, no fenced code wrapper.`;
 
-export function formatMdSystemPrompt(lang: PromptLang): string {
+export function formatMdSystemPrompt(lang: PromptLang, customPrompt?: string): string {
+  if (customPrompt?.trim()) return customPrompt.trim();
   return lang === 'zh' ? FORMAT_MD_SYSTEM_ZH : FORMAT_MD_SYSTEM_EN;
 }
 

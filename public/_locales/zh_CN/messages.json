@@ -156,6 +156,10 @@
   "ai_feature_slug": { "message": "优化文章 slug" },
   "ai_feature_format_md": { "message": "整理 markdown 格式" },
   "ai_coming_soon": { "message": "（即将推出）" },
+  "ai_custom_prompts_section": { "message": "自定义提示词（高级）" },
+  "ai_custom_prompts_hint": { "message": "下方展示每个任务的 system prompt，可直接编辑。修改后保存即生效，点「恢复默认」可还原内置版本。" },
+  "ai_custom_prompt_reset": { "message": "恢复默认" },
+
   "ai_privacy_notice": { "message": "隐私提示：你的文章标题与摘要会发送到上方配置的 LLM 服务。Magpie 自身没有后端，不留存任何数据。" },
 
   "btn_test_llm": { "message": "测试连接" },
