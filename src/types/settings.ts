@@ -31,7 +31,7 @@ export const EMPTY_LLM_SETTINGS: LLMSettings = {
   baseUrl: 'https://api.openai.com/v1',
   apiKey: '',
   model: 'gpt-4o-mini',
-  timeoutMs: 30000,
+  timeoutMs: 60000,
   features: {
     tags: false,
     summary: false,
