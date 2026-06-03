@@ -5,229 +5,230 @@
 [![Privacy](https://img.shields.io/badge/privacy-zero%20telemetry-success)](./docs/user/PRIVACY.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-> **像喜鹊一样，把网上闪光的好东西叼回你的 GitHub 知识库。**
+> **Like a magpie collecting shiny things — clip web articles into your own GitHub knowledge base.**
 
-一个 Chrome 扩展，**点一下**就把当前网页文章变成干净的 Markdown，原图本地化，一键提交到你自己的 GitHub 仓库。
+[**中文文档**](./README.zh-CN.md)
 
----
-
-## 为什么写这个
-
-读到一篇好文章想存下来，常见做法：
-- ❌ **Pocket / Instapaper** —— 文章离开他们的服务器就没了，富图不可控
-- ❌ **手动复制粘贴** —— 富文本格式炸裂，图片要一张一张存
-- ❌ **浏览器书签** —— 原网页关了 / 改了就找不到
-- ❌ **截全屏 PNG** —— 没法搜索、没法复制段落
-
-**Magpie 的方案**：抓正文 → 转 Markdown → 下载图片 → 提交到你自己的 GitHub 仓库。**你的知识，你的服务器（其实是 GitHub），永远是文本，永远可搜索，永远可移植。**
+A Chrome extension that turns any web page into clean Markdown with localized images, and commits it to your GitHub repo — in one click.
 
 ---
 
-## 你拿到的是什么
+## Why Magpie?
 
-**两种捕获模式**：
+You found a great article and want to save it. The usual options all fall short:
+
+| Approach | Problem |
+|---|---|
+| Pocket / Instapaper | Content lives on their servers; images are unreliable |
+| Copy & paste | Rich text formatting breaks; images need manual saving |
+| Bookmarks | Original page can change or disappear |
+| Full-page screenshot | Not searchable, not copyable |
+
+**Magpie's approach**: extract content → convert to Markdown → download images → commit to your own GitHub repo. Your knowledge, your repo, always plain text, always searchable, always portable.
+
+---
+
+## What You Get
+
+Two capture modes produce a clean, structured output:
 
 ```
-articles/                         ← 整篇文章
+articles/                         ← Full articles
 └── 2026-05-08-how-to-build-rag/
     ├── index.md
     └── images/
         ├── a3f4e9c1.png
-        ├── b7c2d180.jpg
-        └── e2c1f5a3.webp
+        └── b7c2d180.jpg
 
-clips/                            ← 拖拽选取的片段（v0.8+）
+clips/                            ← Drag-to-clip fragments (v0.8+)
 └── 2026-05-12-sam-altman-on-gpt5/
-    ├── index.md                  ← 单条 tweet / 一段引用 / 一张图 / 一个代码块
+    ├── index.md
     └── images/
         └── def01234.png
 ```
 
-`index.md` 长这样：
+Each `index.md` includes full frontmatter:
 
 ```markdown
 ---
-title: "如何构建 RAG 系统"
+title: "How to Build a RAG System"
 source_url: "https://example.com/posts/build-rag"
 captured_at: 2026-05-08T10:30:00.000Z
-author: "张三"
-excerpt: "本文介绍 RAG 的核心思路..."
-tags: ["rag", "ai", "llm", "掘金"]
+author: "Jane Doe"
+excerpt: "A practical guide to RAG architecture..."
+tags: ["rag", "ai", "llm"]
 ---
 
-# 如何构建 RAG 系统
-
-RAG（Retrieval-Augmented Generation）是...
-
-![架构图](images/a3f4e9c1.png)
-
-## 1. 文档切片
+# How to Build a RAG System
 ...
 ```
 
-**特点**：
-- ✅ frontmatter 元数据齐全，Obsidian / Hugo / Jekyll 直接用
-- ✅ 图片用 SHA-256 哈希命名 + 相对路径，自动去重
-- ✅ slug 自动从中文标题翻译为英文（`如何构建 RAG` → `how-to-build-rag`）
-- ✅ 标签自动从页面 meta 提取，可手动编辑
+- Frontmatter compatible with Obsidian / Hugo / Jekyll out of the box
+- Images named by SHA-256 hash with relative paths — automatic deduplication
+- Slugs auto-translated from CJK titles to English (`如何构建 RAG` → `how-to-build-rag`)
+- Tags extracted from page meta, editable before saving
 
 ---
 
-## 功能
+## Features
 
-- **两种捕获模式**：
-  - **整篇文章**：Mozilla Readability 提取正文，落到 `articles/`
-  - **拖拽选取（v0.8+）**：在页面上画矩形 → 自动识别 DOM 子树（LCA 算法）→ 落到 `clips/`。适合单条 tweet、单张图片、长文段落、代码块。详见 [FRAGMENT_CAPTURE.md](./docs/user/FRAGMENT_CAPTURE.md)
-- **正文提取**：基于 Mozilla Readability，三层兜底（等加载完成 → Readability → main/article/body 兜底）
-- **Markdown 转换**：turndown + GFM（表格 / 删除线 / 任务列表）+ KaTeX 数学公式 + 自定义代码块
-- **图片本地化**：SW 内并发下载（concurrency=6），SHA-256 命名，DOM 重写 src 为相对路径，同 hash 自动 dedup
-- **GitHub 原子提交**：Git Data API 四步流程，所有文件一次性进同 commit；目录冲突自动 -2/-3 后缀
-- **frontmatter 元数据**：title / source_url / captured_at / author / excerpt / tags
-- **标签自动建议**：从 OpenGraph / JSON-LD / `<meta keywords>` / 站点映射多源汇总，chip UI 可编辑
-- **中文标题翻译为英文 slug**：Chrome 内置 Translator API（Gemini Nano，本地 + 免费 + 私密），不可用时 fallback 到 pinyin
-- **AI 增强（可选）**：配置自己的大模型 API（OpenAI 兼容 / Anthropic），让 LLM 自动提取 tags、生成摘要、优化 slug、整理 markdown 格式。每个能力独立开关，调用失败静默 fallback。零后端，key 只存你本机
-- **图床支持（可选）**：把图片传到自己的 S3 兼容存储（AWS / R2 / OSS / COS / MinIO 等），文章仓库只剩 markdown 大幅缩小体积。AWS Signature V4 浏览器内签名，零后端，上传失败自动 fallback 到 GitHub
-- **进度反馈**：8 阶段实时进度条
-- **零遥测**：Magpie 不收集任何数据，token 只存你本机，文章只传你自己的仓库
+### Capture
 
----
+- **Full article** — Mozilla Readability extracts the main content into `articles/`
+- **Drag-to-clip (v0.8+)** — draw a rectangle on the page to capture any DOM subtree (LCA algorithm) into `clips/`. Perfect for tweets, images, paragraphs, or code blocks. See [FRAGMENT_CAPTURE.md](./docs/user/FRAGMENT_CAPTURE.md)
 
-## 安装
+### Conversion
 
-> 🚧 暂未上架 Chrome Web Store。当前从 GitHub Releases 手动安装。
+- **Markdown** — Turndown + GFM (tables, strikethrough, task lists) + KaTeX math + custom code blocks
+- **Image localization** — concurrent downloads (6 workers) in Service Worker, SHA-256 naming, automatic dedup
+- **Content extraction** — 3-tier fallback: wait for load → Readability → `main`/`article`/`body` fallback
 
-1. 去 [Releases 页面](https://github.com/imshengli/Magpie/releases) 下载最新的 `magpie-v*.zip`
-2. 解压（得到一个 `magpie/` 目录）
-3. 打开 Chrome → `chrome://extensions`
-4. 右上角开启**开发者模式**
-5. 点**加载已解压的扩展程序** → 选解压出的 `magpie/` 目录
+### GitHub Integration
 
-工具栏会出现 图标。
+- **Atomic commits** — Git Data API 4-step flow, all files in a single commit; auto `-2`/`-3` suffix on directory conflicts
+- **Frontmatter metadata** — title / source_url / captured_at / author / excerpt / tags
+- **Auto-tagging** — aggregates from OpenGraph, JSON-LD, `<meta keywords>`, and site mappings; editable chip UI
+- **CJK → English slug** — Chrome built-in Translator API (Gemini Nano, local + free + private), pinyin fallback
 
----
+### Optional Enhancements
 
-## 使用
+- **AI enhance** — bring your own LLM API (OpenAI-compatible / Anthropic) for auto-tagging, summaries, slug optimization, and markdown cleanup. Each capability toggles independently; failures silently fall back. Zero backend, keys stored locally. See [AI_ENHANCEMENTS.md](./docs/user/AI_ENHANCEMENTS.md)
+- **Image hosting** — upload images to your own S3-compatible storage (AWS / R2 / OSS / COS / MinIO), keeping your repo lean with markdown-only files. AWS Signature V4 signed in-browser, zero backend, auto-fallback to GitHub on failure. See [IMAGE_HOSTING.md](./docs/user/IMAGE_HOSTING.md)
 
-### 第 1 步：在 GitHub 准备一个仓库
+### Privacy & UX
 
-新建一个仓库（公开/私有都行）作为你的知识库，例如 `your-name/knowledge-base`。
-
-### 第 2 步：创建 Personal Access Token
-
-1. 访问 https://github.com/settings/personal-access-tokens/new
-2. 选 **Fine-grained personal access token**
-3. **Repository access** → "Only select repositories" → 选你刚建的仓库
-4. **Permissions** → "Repository permissions" 找 **Contents** → 选 **Read and write**
-5. 生成 → 复制 token（`github_pat_...`）
-
-### 第 3 步：配置 Magpie
-
-1. 点扩展图标 → 右下角"设置 →"
-2. 填入 **owner / repo / branch（默认 main）/ token**
-3. 点**测试连接** → 应该显示绿色"✓ 连接成功"
-4. 保存
-
-### 第 4 步：抓第一篇文章
-
-1. 打开任意文章页面
-2. 点 图标 → 选择捕获方式：
-   - **[开始提取]** —— 抓整篇文章（Readability）
-   - **[选取内容]** —— 进入拖框模式，画矩形选取页面任意一块（v0.8+）
-3. 编辑标签（可选）→ 点"保存到 GitHub"
-4. 几秒后弹出绿色 commit 链接，内容已经在你的仓库里了
+- **8-stage progress bar** with real-time feedback
+- **Zero telemetry** — Magpie collects nothing. Tokens stay on your machine. Articles go only to your repo
 
 ---
 
-## 与同类工具对比
+## Install
 
-| 工具 | 后端 | 离线本地化图片 | 自定义 frontmatter | 中→英 slug 翻译 | 零遥测 | 开源 |
+> Currently available via GitHub Releases (Chrome Web Store listing is in progress).
+
+1. Download the latest `magpie-v*.zip` from [Releases](https://github.com/imshengli/Magpie/releases)
+2. Unzip (you'll get a `magpie/` directory)
+3. Open Chrome → `chrome://extensions`
+4. Enable **Developer mode** (top right)
+5. Click **Load unpacked** → select the `magpie/` directory
+
+The Magpie icon will appear in your toolbar.
+
+---
+
+## Quick Start
+
+### 1. Create a GitHub repo
+
+Create a new repo (public or private) as your knowledge base, e.g. `your-name/knowledge-base`.
+
+### 2. Generate a Personal Access Token
+
+1. Go to https://github.com/settings/personal-access-tokens/new
+2. Choose **Fine-grained personal access token**
+3. **Repository access** → "Only select repositories" → pick your repo
+4. **Permissions** → "Repository permissions" → **Contents** → **Read and write**
+5. Generate → copy the token (`github_pat_...`)
+
+### 3. Configure Magpie
+
+1. Click the extension icon → "Settings"
+2. Enter **owner / repo / branch (default: main) / token**
+3. Click **Test Connection** — should show a green checkmark
+4. Save
+
+### 4. Clip your first article
+
+1. Open any article page
+2. Click the Magpie icon → choose a capture mode:
+   - **[Extract Article]** — full article via Readability
+   - **[Select Content]** — enter drag-to-clip mode (v0.8+)
+3. Edit tags (optional) → click "Save to GitHub"
+4. A green commit link appears — your content is now in your repo
+
+---
+
+## Comparison
+
+| Tool | Backend | Local images | Frontmatter | CJK slug | Zero telemetry | Open source |
 |---|---|---|---|---|---|---|
-| **Magpie** | **你自己的 GitHub** | ✅ | ✅ | ✅ | ✅ | ✅ MIT |
-| MarkDownload | 本地下载 | 部分 | 部分 | ❌ | ✅ | ✅ |
+| **Magpie** | **Your GitHub** | ✅ | ✅ | ✅ | ✅ | ✅ MIT |
+| MarkDownload | Local download | ⚠️ | ⚠️ | ❌ | ✅ | ✅ |
 | Obsidian Web Clipper | Obsidian Vault | ✅ | ✅ | ❌ | ✅ | ✅ |
-| Notion Web Clipper | Notion 服务器 | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Pocket | Mozilla 服务器 | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Notion Web Clipper | Notion servers | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Pocket | Mozilla servers | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ---
 
-## 隐私
+## Privacy
 
-Magpie **不收集任何遥测**、不向任何第三方传数据。
+Magpie collects **zero telemetry** and sends no data to any third party.
 
-- Token 和配置只存你本机的 `chrome.storage.local`
-- 文章只传到你自己配置的 GitHub 仓库
-- 中文翻译用 Chrome 本地 Gemini Nano，文本不离开你的电脑
-- 无远程后端、无分析、无错误追踪
+- Tokens and config stored in `chrome.storage.local`, sandboxed by Chrome
+- Articles only sent to your own configured GitHub repo
+- CJK translation uses Chrome's local Gemini Nano — text never leaves your machine
+- No remote backend, no analytics, no error tracking
 
-详见 [PRIVACY.md](./docs/user/PRIVACY.md)（中英双语）。
+See [PRIVACY.md](./docs/user/PRIVACY.md) for full details.
 
 ---
 
-## 文档
+## Documentation
 
-完整索引见 [docs/README.md](./docs/README.md)。常用入口：
+Full index at [docs/README.md](./docs/README.md). Key pages:
 
-| 文件 | 用途 |
+| Document | Description |
 |---|---|
-| [docs/dev/ARCHITECTURE.md](./docs/dev/ARCHITECTURE.md) | 系统架构、数据流、模块职责、关键决策 |
-| [docs/dev/DEVELOPMENT.md](./docs/dev/DEVELOPMENT.md) | 本地开发、构建、测试、调试、发版 |
-| [docs/dev/ROADMAP.md](./docs/dev/ROADMAP.md) | 已知技术问题、未来功能扩展点 |
-| [docs/user/FRAGMENT_CAPTURE.md](./docs/user/FRAGMENT_CAPTURE.md) | 拖拽选取使用指南（v0.8+） |
-| [docs/user/AI_ENHANCEMENTS.md](./docs/user/AI_ENHANCEMENTS.md) | AI 增强使用指南（配 LLM API） |
-| [docs/user/IMAGE_HOSTING.md](./docs/user/IMAGE_HOSTING.md) | 图床使用指南（配 S3/R2/OSS/COS） |
-| [docs/user/PRIVACY.md](./docs/user/PRIVACY.md) | 隐私政策（中英双语） |
-| [docs/history/HISTORY.md](./docs/history/HISTORY.md) | 9 个 MVP 阶段 + v0.2-v0.6 演进日志 |
-| [docs/history/JOURNAL.md](./docs/history/JOURNAL.md) | 项目纪事（叙事 + 决策 + 协作模式） |
-| [docs/ops/PRODUCTIZATION.md](./docs/ops/PRODUCTIZATION.md) | 产品化路线图（上架 / 截图 / 等） |
-| [CHANGELOG.md](./CHANGELOG.md) | 版本变更日志 |
+| [ARCHITECTURE.md](./docs/dev/ARCHITECTURE.md) | System architecture, data flow, module responsibilities |
+| [DEVELOPMENT.md](./docs/dev/DEVELOPMENT.md) | Local dev, build, test, debug, release |
+| [ROADMAP.md](./docs/dev/ROADMAP.md) | Known issues and planned features |
+| [FRAGMENT_CAPTURE.md](./docs/user/FRAGMENT_CAPTURE.md) | Drag-to-clip user guide (v0.8+) |
+| [AI_ENHANCEMENTS.md](./docs/user/AI_ENHANCEMENTS.md) | AI features setup guide |
+| [IMAGE_HOSTING.md](./docs/user/IMAGE_HOSTING.md) | S3/R2/OSS/COS image hosting guide |
+| [PRIVACY.md](./docs/user/PRIVACY.md) | Privacy policy |
+| [CHANGELOG.md](./CHANGELOG.md) | Version changelog |
 
 ---
 
 ## FAQ
 
-**Q: 为什么没上架 Chrome Web Store？**
-A: 在做了，详见 [PRODUCTIZATION.md](./docs/ops/PRODUCTIZATION.md) 里 #11。在那之前先用 unpacked 安装。
+**Q: Why isn't Magpie on the Chrome Web Store?**
+A: It's in progress. See [PRODUCTIZATION.md](./docs/ops/PRODUCTIZATION.md). Use the unpacked install method for now.
 
-**Q: 我的 GitHub Token 安全吗？**
-A: 安全。Token 只存你本机的 `chrome.storage.local`，受 Chrome 沙盒保护，不上传到任何服务器。Magpie 完全开源，可自审。建议用 fine-grained PAT 仅授权目标仓库 + Contents 写权限。
+**Q: Is my GitHub token safe?**
+A: Yes. The token is stored only in `chrome.storage.local`, protected by Chrome's sandbox, and never sent to any server. Magpie is fully open source — you can audit every line. We recommend using a fine-grained PAT scoped to your target repo with Contents read/write only.
 
-**Q: 抓不到正文 / 抓得乱怎么办？**
-A: Readability 对 99% 文章都管用，但有些 SPA 加载晚的页面可能不行。Magpie 内置三层兜底（等加载完成 → Readability → 全文文本兜底）。如果某站点频繁出问题，请到 [magpie.featurebase.app](https://magpie.featurebase.app) 提反馈附上 URL，我加针对性修复。
+**Q: What if content extraction fails or looks wrong?**
+A: Readability works for 99% of articles, but some SPAs with late-loading content may not extract well. Magpie has a 3-tier fallback. If a specific site consistently fails, please report the URL at [magpie.featurebase.app](https://magpie.featurebase.app).
 
-**Q: 图片下载失败？**
-A: 失败的图片会保留远程 URL（不阻塞主流程），markdown 仍能渲染。常见原因是 CDN 防盗链（403），未来会通过 declarativeNetRequest 自动加 Referer 解决。
+**Q: What happens when image downloads fail?**
+A: Failed images retain their remote URL (the main flow is not blocked). Common cause is CDN hotlink protection (403).
 
-**Q: 我可以选保存到不同的仓库吗？**
-A: 当前只支持单仓库（默认配置）。多仓库支持在 ROADMAP 里规划，欢迎催。
+**Q: Can I save to multiple repos?**
+A: Currently single-repo only. Multi-repo support is on the roadmap.
 
-**Q: Markdown 格式不满意？**
-A: 在 popup 预览面板可以**复制全文**到剪贴板，粘贴到任意编辑器二次加工。或者克隆仓库自定义 turndown 规则（见 ARCHITECTURE.md）。
-
----
-
-## 贡献
-
-欢迎 PR / Issue / 想法！请先看 [CONTRIBUTING.md](./CONTRIBUTING.md)。
-参与本项目即表示你接受 [行为准则](./CODE_OF_CONDUCT.md)。
+**Q: Not happy with the Markdown output?**
+A: You can **copy the full text** from the popup preview panel and paste it into any editor. Or clone the repo and customize the Turndown rules (see ARCHITECTURE.md).
 
 ---
 
-## 致谢
+## Acknowledgements
 
-Magpie 站在以下开源巨人的肩膀上：
+Magpie is built on these open source projects:
 
-- [Mozilla Readability](https://github.com/mozilla/readability) — Firefox Reader Mode 同款正文提取
-- [Turndown](https://github.com/mixmark-io/turndown) — HTML → Markdown 转换
-- [linkedom](https://github.com/WebReflection/linkedom) — Service Worker 内的 DOM 模拟
-- [pinyin-pro](https://github.com/zh-lx/pinyin-pro) — 中文转拼音兜底
-- [@crxjs/vite-plugin](https://github.com/crxjs/chrome-extension-tools) — MV3 + Vite 打包
-- Chrome 内置 Translator API（Gemini Nano）
+- [Mozilla Readability](https://github.com/mozilla/readability) — content extraction (same engine as Firefox Reader Mode)
+- [Turndown](https://github.com/mixmark-io/turndown) — HTML → Markdown conversion
+- [linkedom](https://github.com/WebReflection/linkedom) — DOM emulation in Service Worker
+- [pinyin-pro](https://github.com/zh-lx/pinyin-pro) — Chinese to pinyin fallback
+- [@crxjs/vite-plugin](https://github.com/crxjs/chrome-extension-tools) — MV3 + Vite bundling
+- Chrome built-in Translator API (Gemini Nano)
 
 ---
 
-## 技术栈
+## Contributing
 
-TypeScript + Vite + `@crxjs/vite-plugin` ／ `@mozilla/readability` ／ `turndown` + `linkedom` ／ `pinyin-pro` ／ Chrome 内置 Translator API
+PRs, issues, and ideas are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) first.
+By participating, you agree to the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 ---
 
