@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
-    "linkedom": "^0.18.12",
+    "linkedom": "^0.18.13",
     "pinyin-pro": "^3.28.1",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2"
